@@ -3,7 +3,7 @@
 // Mihomo remains backward compatible with legacy KV records created by v1/v2.
 // Deployment marker: verify this header on private config responses after upload.
 // Upstream credentials remain in KV; S-UI Mihomo URLs must request format=clash.
-const WORKER_REVISION = "2026-11-probe-60s";
+const WORKER_REVISION = "2026-12-apple-group";
 
 const MIHOMO_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/mihomo/template.yaml";
 const LOON_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/loon/template.lcf";
@@ -385,6 +385,12 @@ function buildGroupsLegacy(config) {
     `    type: select`,
     `    proxies:`,
     `      - DIRECT`,
+    `      - "🌐 全球代理策略"`,
+    ``,
+    `  - name: "🍎 Apple"`,
+    `    type: select`,
+    `    proxies:`,
+    `      - DIRECT`,
     `      - "🌐 全球代理策略"`
   );
   return lines.join("\n");
@@ -541,6 +547,12 @@ function buildGroups(config) {
     `    type: select`,
     `    proxies:`,
     `      - DIRECT`,
+    `      - "🌐 全球代理策略"`,
+    ``,
+    `  - name: "🍎 Apple"`,
+    `    type: select`,
+    `    proxies:`,
+    `      - DIRECT`,
     `      - "🌐 全球代理策略"`
   );
   return lines.join("\n");
@@ -694,7 +706,8 @@ function buildLoonGroups(config) {
   lines.push(
     `番茄 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/DragonRead.png`,
     `抖音 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/TikTok.png`,
-    `小红书 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png`
+    `小红书 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png`,
+    `Apple = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png`
   );
 
   return lines.join("\n");
