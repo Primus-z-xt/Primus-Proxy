@@ -1,8 +1,8 @@
 # ============================================================
 # Primus Mihomo / Clash
 # 文件名：Primus-Mihomo.yaml
-# 版本：v19
-# 更新日期：2026-12-12 11:22:00
+# 版本：v20
+# 更新日期：2026-12-12 14:45:00
 #
 # 节点来源：机场 / 自建 / 备用
 # 日用：来源可选 + 地区多选；AI：固定美国 + 来源可选
@@ -188,8 +188,9 @@ rules:
   - RULE-SET,XiaoHongShu,📕 小红书
   - RULE-SET,SpeedtestInternational,🌐 全球代理策略
 
-  # Apple / Microsoft 中国区直连；海外最终进入全球代理策略
+  # Apple 中国区固定直连；其余 Apple 服务走 Apple 策略组（默认直连，可按需切换代理）
   - GEOSITE,apple-cn,DIRECT
+  - GEOSITE,apple,🍎 Apple
   - GEOSITE,microsoft@cn,DIRECT
 
   # 局域网 / 私有网络
