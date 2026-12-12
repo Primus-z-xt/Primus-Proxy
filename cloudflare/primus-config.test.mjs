@@ -33,6 +33,7 @@ try {
   const yaml = await response.text();
   for (const value of ['format=clash', '机场:', '自建:', '备用:', '🌐 全球代理策略', '📺 Emby', 'DOMAIN,plex.example.com,📺 Emby', '"plex.example.com": "192.0.2.10"']) assert.ok(yaml.includes(value), value);
   for (const dnsSetting of ['respect-rules: true', 'direct-nameserver:', 'nameserver-policy:', 'https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'proxy-server-nameserver:']) assert.ok(yaml.includes(dnsSetting), dnsSetting);
+  for (const tunSetting of ['tun:', 'enable: false', 'strict-route: true', '"any:53"', '"tcp://any:53"']) assert.ok(yaml.includes(tunSetting), tunSetting);
   assert.ok(!yaml.includes('__PROXY_'));
   assert.match(yaml, /^  - DOMAIN-SUFFIX,media\.example\.com,📺 Emby$/m);
   assert.match(yaml, /^  - DOMAIN,plex\.example\.com,📺 Emby$/m);
