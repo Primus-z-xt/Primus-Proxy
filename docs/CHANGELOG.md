@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 · 新增可切换 Apple 策略组（Mihomo v20 / Loon v34）
+
+- Mihomo 与 Loon 两端新增 `🍎 Apple` / `Apple` 策略组（默认 `DIRECT`，可按需切换至 `全球代理策略`），覆盖 Apple ID 登录与账号切换、App Store、iCloud、Apple TV 等服务，避免仅直连 `apple-cn` 导致的账号认证半直连/半代理卡顿；`AI` 规则仍排在前面，`apple-cn` 始终直连。
+- Loon `[General]` 的 `skip-proxy` 补充 `captive.apple.com,*.push.apple.com`。
+- Builder、Cloudflare Worker（`X-Primus-Worker-Revision: 2026-12-apple-group`）、模板与 Loon 静态快照同步更新并补充回归测试；合并 `main` 前需先部署新版 Worker。
+
 ## 2026-12-12 · Mihomo 内置 TUN 防泄露默认参数（Mihomo v19）
 
 - `mihomo/template.yaml` 新增 `tun:` 默认防泄露参数（`enable: false`、`stack: mixed`、`auto-route: true`、`auto-detect-interface: true`、`strict-route: true`、`dns-hijack: ["any:53", "tcp://any:53"]`），将 TUN 开关交由各客户端控制，开启 TUN 时自动继承严格路由与双协议 53 端口劫持，无需再手动配置客户端覆写。

@@ -516,7 +516,8 @@ function realityProviderOverrideLines(prefix = "") {
     lines.push(
       ``, `  - name: "🍅 番茄"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`,
       ``, `  - name: "🎵 抖音"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`,
-      ``, `  - name: "📕 小红书"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`
+      ``, `  - name: "📕 小红书"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`,
+      ``, `  - name: "🍎 Apple"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`
     );
     return lines.join("\n");
   }
@@ -744,7 +745,8 @@ function realityProviderOverrideLines(prefix = "") {
     lines.push(
       `番茄 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/DragonRead.png`,
       `抖音 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/TikTok.png`,
-      `小红书 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png`
+      `小红书 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png`,
+      `Apple = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png`
     );
 
     return lines.join("\n");
