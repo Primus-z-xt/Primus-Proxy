@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 · 防 DNS 泄露配置加固（Mihomo v18 / Loon v33）
+
+- Mihomo 模板开启 `respect-rules: true`，将默认 `nameserver` 切换为走代理的海外纯 IP DoH（`1.1.1.1` / `8.8.8.8`），并通过 `nameserver-policy` 与 `direct-nameserver` 将国内及直连域名分流至阿里/腾讯 DoH，同时保留 `proxy-server-nameserver` 与 `default-nameserver`，补充 NTP / STUN `fake-ip-filter`。
+- Loon 模板与默认静态快照移除裸 `dns-server = system`，改为公共 DNS 引导（`223.5.5.5, 119.29.29.29`）+ 加密 `doh-server`（阿里/腾讯 DoH）+ `hijack-dns = *:53`，与既有 `Prevent_DNS_Leaks.lpx`、`Block_HTTPDNS.lpx` 协同防泄露。
+- 同步升级 `VERSION.json`、模板与静态快照版本头及回归测试断言；Worker 实时拉取 `main` 模板与版本清单（`cacheTtl: 0`），无需重新部署 Cloudflare Worker。
+
 ## 2026-11-08 · 自动检查间隔60秒（Mihomo v17 / Loon v32）
 
 - Builder与Worker的url-test、fallback健康检查统一为60秒；保持默认关闭、测速地址、超时和互斥行为不变。上游订阅更新间隔不变。
@@ -213,4 +219,3 @@
 - 移除卡片左上角紫色装饰线。
 
 > 上述 UI 修改不改变 Mihomo / Loon 配置行为，因此不单独升级配置版本。
-

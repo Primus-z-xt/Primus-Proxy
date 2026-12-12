@@ -32,6 +32,7 @@ try {
   assert.equal(response.headers.get('X-Primus-Worker-Revision'), '2026-11-probe-60s');
   const yaml = await response.text();
   for (const value of ['format=clash', '机场:', '自建:', '备用:', '🌐 全球代理策略', '📺 Emby', 'DOMAIN,plex.example.com,📺 Emby', '"plex.example.com": "192.0.2.10"']) assert.ok(yaml.includes(value), value);
+  for (const dnsSetting of ['respect-rules: true', 'direct-nameserver:', 'nameserver-policy:', 'https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'proxy-server-nameserver:']) assert.ok(yaml.includes(dnsSetting), dnsSetting);
   assert.ok(!yaml.includes('__PROXY_'));
   assert.match(yaml, /^  - DOMAIN-SUFFIX,media\.example\.com,📺 Emby$/m);
   assert.match(yaml, /^  - DOMAIN,plex\.example\.com,📺 Emby$/m);
@@ -56,13 +57,14 @@ try {
   assert.equal(loonResponse.status, 200);
   assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-11-probe-60s');
   const lcf = await loonResponse.text();
-  // Loon 逐字快照：2026-11-07 已核对旧/新输出差异仅为版本、日期及 HTTPS 测速 URL。
-  // 仅规范化模板的两处说明性注释，确保其余 Loon 输出仍与原快照逐字一致。
+  // Loon 逐字快照：2026-12-12 已核对 v33 防 DNS 泄露加固输出（版本、日期及 DoH / dns-server / hijack-dns）。
+  // 仅规范化模板的两处说明性注释，确保其余 Loon 输出仍与已审阅快照逐字一致。
   const normalizedLcf = lcf
     .replace('# Primus Loon 动态配置模板', '# Primus Loon 动态手动版')
     .replace('# 节点组默认手动选择；可在生成器中按组启用 url-test 或 fallback', '# 全部使用手动选择，不使用 url-test / fallback');
-  assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'), '71c85a87fb7038c436eab2b59b96733a9382fab47dabb3d098d050f16a960c08', 'Loon output must match the reviewed HTTPS-probe snapshot');
-  for (const value of ['自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks']) assert.ok(lcf.includes(value), value);
+  assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'), '9538ab69b6b83253571fd8159528ac92dd7e9900a2c3f71c2b63085519f63261', 'Loon output must match the reviewed v33 anti-DNS-leak snapshot');
+  for (const value of ['自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks', 'dns-server = 223.5.5.5, 119.29.29.29', 'doh-server = https://dns.alidns.com/dns-query, https://doh.pub/dns-query', 'hijack-dns = *:53']) assert.ok(lcf.includes(value), value);
+  assert.ok(!lcf.includes('dns-server = system'));
   assert.ok(!lcf.includes('example.com/sub/client'), 'Loon keeps private resource URLs separate');
   assert.ok(!lcf.includes('__REMOTE_FILTERS__') && !lcf.includes('__PROXY_GROUPS__'));
   assert.match(lcf, /^DOMAIN,plex\.example\.com,Emby$/m);
