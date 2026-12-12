@@ -1,8 +1,8 @@
 # ============================================================
 # Primus Mihomo / Clash
 # 文件名：Primus-Mihomo.yaml
-# 版本：v18
-# 更新日期：2026-12-12 10:45:00
+# 版本：v19
+# 更新日期：2026-12-12 11:22:00
 #
 # 节点来源：机场 / 自建 / 备用
 # 日用：来源可选 + 地区多选；AI：固定美国 + 来源可选
@@ -122,6 +122,19 @@ dns:
   nameserver:
     - "https://1.1.1.1/dns-query"
     - "https://8.8.8.8/dns-query"
+
+# -------------------------
+# TUN 防泄露默认参数（启用开关交由客户端控制）
+# -------------------------
+tun:
+  enable: false
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: true
+  dns-hijack:
+    - "any:53"
+    - "tcp://any:53"
 
 # -------------------------
 # 域名嗅探
