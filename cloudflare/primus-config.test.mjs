@@ -64,7 +64,8 @@ try {
   const normalizedLcf = lcf
     .replace('# Primus Loon 动态配置模板', '# Primus Loon 动态手动版')
     .replace('# 节点组默认手动选择；可在生成器中按组启用 url-test 或 fallback', '# 全部使用手动选择，不使用 url-test / fallback');
-  assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'), ''f477344c0d9245bf23fceced6594a195c428a49df2ea6b05f41ae95661bba988', 'Loon output must match the reviewed v34 anti-DNS-leak snapshot');', 'Loon output must match the reviewed v33 anti-DNS-leak snapshot');
+  assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'),
+    'f477344c0d9245bf23fceced6594a195c428a49df2ea6b05f41ae95661bba988', 'Loon output must match the reviewed v34 anti-DNS-leak snapshot');', 'Loon output must match the reviewed v33 anti-DNS-leak snapshot');
   for (const value of ['自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks', 'dns-server = 223.5.5.5, 119.29.29.29', 'doh-server = https://dns.alidns.com/dns-query, https://doh.pub/dns-query', 'hijack-dns = *:53']) assert.ok(lcf.includes(value), value);
   assert.ok(!lcf.includes('dns-server = system'));
   for (const appleSetting of ['Apple = select,DIRECT,全球代理策略', 'policy=Apple, tag=Apple, enabled=true', 'captive.apple.com,*.push.apple.com']) assert.ok(lcf.includes(appleSetting), appleSetting);
