@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12 · Mihomo 内置 TUN 防泄露默认参数（Mihomo v19）
+
+- `mihomo/template.yaml` 新增 `tun:` 默认防泄露参数（`enable: false`、`stack: mixed`、`auto-route: true`、`auto-detect-interface: true`、`strict-route: true`、`dns-hijack: ["any:53", "tcp://any:53"]`），将 TUN 开关交由各客户端控制，开启 TUN 时自动继承严格路由与双协议 53 端口劫持，无需再手动配置客户端覆写。
+- 仅升级 Mihomo 配置版本至 v19，Loon 保持 v33 不变；补充 Mihomo `tun:` 回归断言。Worker 实时拉取 `main` 模板，无需重新部署。
+
 ## 2026-12-12 · 防 DNS 泄露配置加固（Mihomo v18 / Loon v33）
 
 - Mihomo 模板开启 `respect-rules: true`，将默认 `nameserver` 切换为走代理的海外纯 IP DoH（`1.1.1.1` / `8.8.8.8`），并通过 `nameserver-policy` 与 `direct-nameserver` 将国内及直连域名分流至阿里/腾讯 DoH，同时保留 `proxy-server-nameserver` 与 `default-nameserver`，补充 NTP / STUN `fake-ip-filter`。
