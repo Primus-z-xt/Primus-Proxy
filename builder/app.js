@@ -815,9 +815,9 @@ function realityProviderOverrideLines(prefix = "") {
         regions: config.emby.regions,
         plex: config.emby.plex
       },
+      office_ssids: config.office_ssids || [],
       fallback: config.fallback,
-      auto_select: config.auto_select,
-      office_ssids: config.office_ssids || []
+      auto_select: config.auto_select
     });
   }
 
