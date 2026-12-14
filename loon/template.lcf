@@ -1,8 +1,8 @@
 # ============================================================
 # Primus Loon 动态配置模板
 # 文件名：Primus-Loon.lcf
-# 版本：v34
-# 更新日期：2026-12-12 14:45:00
+# 版本：v35
+# 更新日期：2026-12-14 16:15:00
 #
 # 节点来源：机场 / 自建 / 备用
 # 日用：来源可选 + 地区多选；AI：固定美国 + 来源可选
@@ -56,21 +56,24 @@ __PROXY_GROUPS__
 # 私有 Emby / Plex 分流：由 Builder / Worker 动态注入；真实线路不会写入 GitHub
 # __PRIVATE_RULES__
 
-# 固定直连
+# 固定直连（含携客云与 Emby 服务商直连关键词）
 DOMAIN-SUFFIX,4ktop.com,DIRECT
+DOMAIN-SUFFIX,xiekeyun.com,DIRECT
+DOMAIN-KEYWORD,223789,DIRECT
+DOMAIN-KEYWORD,duckb1rd,DIRECT
 
-# 番茄
-DOMAIN-SUFFIX,fanqienovel.com,番茄
-DOMAIN,novel.snssdk.com,番茄
-DOMAIN,reading.snssdk.com,番茄
+# 办公分流（默认直连，连公司 Wi-Fi 时可一键切换代理）
+DOMAIN-SUFFIX,fanqienovel.com,办公分流
+DOMAIN,novel.snssdk.com,办公分流
+DOMAIN,reading.snssdk.com,办公分流
 
 # 其他未命中流量
 FINAL,全球代理策略
 
 [Remote Rule]
 # 专项分流
-https://rule.kelee.one/Loon/XiaoHongShu.lsr, policy=小红书, tag=小红书, enabled=true
-https://rule.kelee.one/Loon/DouYin.lsr, policy=抖音, tag=抖音, enabled=true
+https://rule.kelee.one/Loon/XiaoHongShu.lsr, policy=办公分流, tag=小红书, enabled=true
+https://rule.kelee.one/Loon/DouYin.lsr, policy=办公分流, tag=抖音, enabled=true
 https://kelee.one/Tool/Loon/Lsr/AI.lsr, policy=AI, tag=AI, enabled=true
 https://kelee.one/Tool/Loon/Lsr/SpeedtestInternational.lsr, policy=全球代理策略, tag=Speedtest Intl, enabled=true
 

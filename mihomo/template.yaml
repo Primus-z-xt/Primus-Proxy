@@ -1,8 +1,8 @@
 # ============================================================
 # Primus Mihomo / Clash
 # 文件名：Primus-Mihomo.yaml
-# 版本：v20
-# 更新日期：2026-12-12 14:45:00
+# 版本：v21
+# 更新日期：2026-12-14 16:15:00
 #
 # 节点来源：机场 / 自建 / 备用
 # 日用：来源可选 + 地区多选；AI：固定美国 + 来源可选
@@ -169,8 +169,11 @@ rules:
   # 私有 Emby / Plex 分流：由 Builder / Worker 动态注入；真实线路不会写入 GitHub
   # __PRIVATE_RULES__
 
-  # 固定直连
+  # 固定直连（含携客云与 Emby 服务商直连关键词）
   - DOMAIN-SUFFIX,4ktop.com,DIRECT
+  - DOMAIN-SUFFIX,xiekeyun.com,DIRECT
+  - DOMAIN-KEYWORD,223789,DIRECT
+  - DOMAIN-KEYWORD,duckb1rd,DIRECT
 
   # 广告
   - GEOSITE,category-ads-all,REJECT
@@ -178,14 +181,14 @@ rules:
   # AI：地区固定美国，来源由 Builder 选择
   - RULE-SET,AI,🤖 AI
 
-  # 番茄
-  - DOMAIN-SUFFIX,fanqienovel.com,🍅 番茄
-  - DOMAIN,novel.snssdk.com,🍅 番茄
-  - DOMAIN,reading.snssdk.com,🍅 番茄
+  # 办公分流（默认直连，连公司 Wi-Fi 时可一键切换代理：番茄 / 抖音 / 小红书）
+  - DOMAIN-SUFFIX,fanqienovel.com,🏢 办公分流
+  - DOMAIN,novel.snssdk.com,🏢 办公分流
+  - DOMAIN,reading.snssdk.com,🏢 办公分流
+  - RULE-SET,DouYin,🏢 办公分流
+  - RULE-SET,XiaoHongShu,🏢 办公分流
 
-  # 抖音 / 小红书 / 国际测速
-  - RULE-SET,DouYin,🎵 抖音
-  - RULE-SET,XiaoHongShu,📕 小红书
+  # 国际测速
   - RULE-SET,SpeedtestInternational,🌐 全球代理策略
 
   # Apple 中国区固定直连；其余 Apple 服务走 Apple 策略组（默认直连，可按需切换代理）

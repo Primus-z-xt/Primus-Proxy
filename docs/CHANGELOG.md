@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14 · 合并办公分流、携客云直连、内置 Emby 关键词与生成器文案更新（Mihomo v21 / Loon v35）
+
+- 合并原有 `番茄`、`抖音`、`小红书` 策略组为单一 `🏢 办公分流` / `办公分流`（默认 `DIRECT`，连公司 Wi-Fi 时可一键切换至 `全球代理策略`），三类应用流量全部归入该组。
+- 新增 `xiekeyun.com`（携客云）固定直连规则（`DOMAIN-SUFFIX,xiekeyun.com,DIRECT`）。
+- 内置 Emby 服务商 4 条关键词规则：`223789`、`duckb1rd` 固定直连（`DIRECT`）；`ufvvlvbs`、`023168` 在启用 Emby 时走 `📺 Emby` / `Emby`，未启用或使用静态快照时自动走 `🌐 全球代理策略` / `全球代理策略`，并完整保留生成器新增私有 Emby/Plex 服务器功能。
+- 生成器页面与 `README.md` 将 `Clash Verge Rev` 统一调整为 `Mihomo / Clash 客户端`；同步更新 Worker（`X-Primus-Worker-Revision: 2026-12-office-emby`）、Builder、模板、静态快照与回归测试。
+
 ## 2026-12-12 · 新增可切换 Apple 策略组（Mihomo v20 / Loon v34）
 
 - Mihomo 与 Loon 两端新增 `🍎 Apple` / `Apple` 策略组（默认 `DIRECT`，可按需切换至 `全球代理策略`），覆盖 Apple ID 登录与账号切换、App Store、iCloud、Apple TV 等服务，避免仅直连 `apple-cn` 导致的账号认证半直连/半代理卡顿；`AI` 规则仍排在前面，`apple-cn` 始终直连。

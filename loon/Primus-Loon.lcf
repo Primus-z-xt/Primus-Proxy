@@ -1,8 +1,8 @@
 # ============================================================
 # Primus Loon 默认配置快照（不包含私有线路）
 # 文件名：Primus-Loon.lcf
-# 版本：v34
-# 更新日期：2026-12-12 14:45:00
+# 版本：v35
+# 更新日期：2026-12-14 16:15:00
 #
 # 节点来源：机场 / 自建 / 备用
 # 日用：来源可选 + 地区多选；AI：固定美国 + 来源可选
@@ -56,30 +56,33 @@ bypass-tun = 10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,1
 主力节点 = select,自建 · 美国,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Server.png
 备用节点 = select,备用 · 全部,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Available.png
 AI = select,自建 · 美国,备用 · 美国,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/AI.png
-番茄 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/DragonRead.png
-抖音 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/TikTok.png
-小红书 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png
+办公分流 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png
 Apple = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png
 
 [Rule]
 # 私有 Emby / Plex 分流：由 Builder / Worker 动态注入；真实线路不会写入 GitHub
 # 本快照不包含私有 Emby/Plex 线路；需要时请使用 Builder 动态生成
+DOMAIN-KEYWORD,ufvvlvbs,全球代理策略
+DOMAIN-KEYWORD,023168,全球代理策略
 
-# 固定直连
+# 固定直连（含携客云与 Emby 服务商直连关键词）
 DOMAIN-SUFFIX,4ktop.com,DIRECT
+DOMAIN-SUFFIX,xiekeyun.com,DIRECT
+DOMAIN-KEYWORD,223789,DIRECT
+DOMAIN-KEYWORD,duckb1rd,DIRECT
 
-# 番茄
-DOMAIN-SUFFIX,fanqienovel.com,番茄
-DOMAIN,novel.snssdk.com,番茄
-DOMAIN,reading.snssdk.com,番茄
+# 办公分流（默认直连，连公司 Wi-Fi 时可一键切换代理）
+DOMAIN-SUFFIX,fanqienovel.com,办公分流
+DOMAIN,novel.snssdk.com,办公分流
+DOMAIN,reading.snssdk.com,办公分流
 
 # 其他未命中流量
 FINAL,全球代理策略
 
 [Remote Rule]
 # 专项分流
-https://rule.kelee.one/Loon/XiaoHongShu.lsr, policy=小红书, tag=小红书, enabled=true
-https://rule.kelee.one/Loon/DouYin.lsr, policy=抖音, tag=抖音, enabled=true
+https://rule.kelee.one/Loon/XiaoHongShu.lsr, policy=办公分流, tag=小红书, enabled=true
+https://rule.kelee.one/Loon/DouYin.lsr, policy=办公分流, tag=抖音, enabled=true
 https://kelee.one/Tool/Loon/Lsr/AI.lsr, policy=AI, tag=AI, enabled=true
 https://kelee.one/Tool/Loon/Lsr/SpeedtestInternational.lsr, policy=全球代理策略, tag=Speedtest Intl, enabled=true
 
