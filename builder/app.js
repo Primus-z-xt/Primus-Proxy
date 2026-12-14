@@ -514,9 +514,7 @@ function realityProviderOverrideLines(prefix = "") {
     }
 
     lines.push(
-      ``, `  - name: "🍅 番茄"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`,
-      ``, `  - name: "🎵 抖音"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`,
-      ``, `  - name: "📕 小红书"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`,
+      ``, `  - name: "🏢 办公分流"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`,
       ``, `  - name: "🍎 Apple"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`
     );
     return lines.join("\n");
@@ -529,7 +527,12 @@ function realityProviderOverrideLines(prefix = "") {
     const rendered = mihomoTemplate
       .replace("__PROXY_PROVIDERS__", buildProviders(config))
       .replace("__PROXY_GROUPS__", buildGroups(config));
-    const privateRules = config.emby?.enabled ? buildPrivateRuleLines(config.emby.targets, "📺 Emby") : [];
+    const builtinEmbyPolicy = config.emby?.enabled ? "📺 Emby" : "🌐 全球代理策略";
+    const privateRules = [
+      `DOMAIN-KEYWORD,ufvvlvbs,${builtinEmbyPolicy}`,
+      `DOMAIN-KEYWORD,023168,${builtinEmbyPolicy}`,
+      ...(config.emby?.enabled ? buildPrivateRuleLines(config.emby.targets, "📺 Emby") : [])
+    ];
     if (config.emby?.plex?.enabled) privateRules.push(`DOMAIN,${config.emby.plex.domain},📺 Emby`);
     const withRules = injectPrivateRules(rendered, privateRules, "- ");
     return injectPrivateHosts(withRules, buildMihomoPlexHostLines(config.emby?.plex));
@@ -743,9 +746,7 @@ function realityProviderOverrideLines(prefix = "") {
     }
 
     lines.push(
-      `番茄 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/DragonRead.png`,
-      `抖音 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/TikTok.png`,
-      `小红书 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png`,
+      `办公分流 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png`,
       `Apple = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png`
     );
 
@@ -759,7 +760,12 @@ function realityProviderOverrideLines(prefix = "") {
     const rendered = loonTemplate
       .replace("__REMOTE_FILTERS__", buildLoonFilters(config))
       .replace("__PROXY_GROUPS__", buildLoonGroups(config));
-    const privateRules = config.emby?.enabled ? buildPrivateRuleLines(config.emby.targets, "Emby") : [];
+    const builtinEmbyPolicy = config.emby?.enabled ? "Emby" : "全球代理策略";
+    const privateRules = [
+      `DOMAIN-KEYWORD,ufvvlvbs,${builtinEmbyPolicy}`,
+      `DOMAIN-KEYWORD,023168,${builtinEmbyPolicy}`,
+      ...(config.emby?.enabled ? buildPrivateRuleLines(config.emby.targets, "Emby") : [])
+    ];
     if (config.emby?.plex?.enabled) privateRules.push(`DOMAIN,${config.emby.plex.domain},Emby`);
     const withRules = injectPrivateRules(rendered, privateRules);
     return injectPrivateHosts(withRules, buildLoonPlexHostLines(config.emby?.plex));
@@ -911,9 +917,9 @@ function realityProviderOverrideLines(prefix = "") {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function importClashVerge() {
+  function importClashClient() {
     if (!currentSubscriptionUrl) { status.textContent = "请先生成订阅链接"; return; }
-    status.textContent = "正在唤起 Clash Verge Rev…";
+    status.textContent = "正在唤起 Mihomo / Clash 客户端…";
     window.location.href = `clash://install-config?url=${encodeURIComponent(currentSubscriptionUrl)}&name=${encodeURIComponent(getProfileName())}`;
   }
 
@@ -942,7 +948,7 @@ function realityProviderOverrideLines(prefix = "") {
   document.getElementById("download").addEventListener("click", () => downloadText(output.value, getProfileName() + ".yaml"));
   createSubscriptionButton.addEventListener("click", createSubscription);
   copySubscriptionButton.addEventListener("click", () => copyText(currentSubscriptionUrl, "订阅链接已复制"));
-  importClashButton.addEventListener("click", importClashVerge);
+  importClashButton.addEventListener("click", importClashClient);
 
   document.getElementById("generate-loon").addEventListener("click", generateLoon);
   importLoonButton.addEventListener("click", importLoon);

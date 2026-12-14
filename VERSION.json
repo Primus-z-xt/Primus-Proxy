@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "mihomo": {
-    "version": 20,
-    "updated_at": "2026-12-12 14:45:00"
+    "version": 21,
+    "updated_at": "2026-12-14 16:15:00"
   },
   "loon": {
-    "version": 34,
-    "updated_at": "2026-12-12 14:45:00"
+    "version": 35,
+    "updated_at": "2026-12-14 16:15:00"
   }
 }

@@ -3,7 +3,7 @@
 // Mihomo remains backward compatible with legacy KV records created by v1/v2.
 // Deployment marker: verify this header on private config responses after upload.
 // Upstream credentials remain in KV; S-UI Mihomo URLs must request format=clash.
-const WORKER_REVISION = "2026-12-apple-group";
+const WORKER_REVISION = "2026-12-office-emby";
 
 const MIHOMO_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/mihomo/template.yaml";
 const LOON_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/loon/template.lcf";
@@ -369,19 +369,7 @@ function buildGroupsLegacy(config) {
   for (const name of aiProviders) lines.push(`      - "${name}"`);
   lines.push(
     ``,
-    `  - name: "🍅 番茄"`,
-    `    type: select`,
-    `    proxies:`,
-    `      - DIRECT`,
-    `      - "🌐 全球代理策略"`,
-    ``,
-    `  - name: "🎵 抖音"`,
-    `    type: select`,
-    `    proxies:`,
-    `      - DIRECT`,
-    `      - "🌐 全球代理策略"`,
-    ``,
-    `  - name: "📕 小红书"`,
+    `  - name: "🏢 办公分流"`,
     `    type: select`,
     `    proxies:`,
     `      - DIRECT`,
@@ -531,19 +519,7 @@ function buildGroups(config) {
 
   lines.push(
     ``,
-    `  - name: "🍅 番茄"`,
-    `    type: select`,
-    `    proxies:`,
-    `      - DIRECT`,
-    `      - "🌐 全球代理策略"`,
-    ``,
-    `  - name: "🎵 抖音"`,
-    `    type: select`,
-    `    proxies:`,
-    `      - DIRECT`,
-    `      - "🌐 全球代理策略"`,
-    ``,
-    `  - name: "📕 小红书"`,
+    `  - name: "🏢 办公分流"`,
     `    type: select`,
     `    proxies:`,
     `      - DIRECT`,
@@ -574,7 +550,12 @@ function renderTemplate(template, config) {
     const rendered = template
       .replace("__PROXY_PROVIDERS__", buildProviders(config))
       .replace("__PROXY_GROUPS__", buildGroups(config));
-    const privateRules = config.emby?.enabled ? buildPrivateRuleLines(config.emby.targets, "📺 Emby") : [];
+    const builtinEmbyPolicy = config.emby?.enabled ? "📺 Emby" : "🌐 全球代理策略";
+    const privateRules = [
+      `DOMAIN-KEYWORD,ufvvlvbs,${builtinEmbyPolicy}`,
+      `DOMAIN-KEYWORD,023168,${builtinEmbyPolicy}`,
+      ...(config.emby?.enabled ? buildPrivateRuleLines(config.emby.targets, "📺 Emby") : [])
+    ];
     if (config.emby?.plex?.enabled) privateRules.push(`DOMAIN,${config.emby.plex.domain},📺 Emby`);
     const withRules = injectPrivateRules(rendered, privateRules, "- ");
     return injectPrivateHosts(withRules, buildMihomoPlexHostLines(config.emby?.plex));
@@ -704,9 +685,7 @@ function buildLoonGroups(config) {
   }
 
   lines.push(
-    `番茄 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/DragonRead.png`,
-    `抖音 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/TikTok.png`,
-    `小红书 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/RedPaper.png`,
+    `办公分流 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png`,
     `Apple = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png`
   );
 
@@ -720,7 +699,12 @@ function renderLoonTemplate(template, config) {
   const rendered = template
     .replace("__REMOTE_FILTERS__", buildLoonFilters(config))
     .replace("__PROXY_GROUPS__", buildLoonGroups(config));
-  const privateRules = config.emby?.enabled ? buildPrivateRuleLines(config.emby.targets, "Emby") : [];
+  const builtinEmbyPolicy = config.emby?.enabled ? "Emby" : "全球代理策略";
+  const privateRules = [
+    `DOMAIN-KEYWORD,ufvvlvbs,${builtinEmbyPolicy}`,
+    `DOMAIN-KEYWORD,023168,${builtinEmbyPolicy}`,
+    ...(config.emby?.enabled ? buildPrivateRuleLines(config.emby.targets, "Emby") : [])
+  ];
   if (config.emby?.plex?.enabled) privateRules.push(`DOMAIN,${config.emby.plex.domain},Emby`);
   const withRules = injectPrivateRules(rendered, privateRules);
   return injectPrivateHosts(withRules, buildLoonPlexHostLines(config.emby?.plex));
