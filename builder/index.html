@@ -550,6 +550,14 @@
           <div id="loon-emby-region-options"></div>
         </div>
 
+        <div class="subcard">
+          <h3>🏢 办公分流 · 公司 Wi-Fi（可选）</h3>
+          <p class="hint">填写公司 Wi-Fi 名称（SSID）后，Loon 的「办公分流」会自动切换为 <code>ssid</code> 策略组：连上公司 Wi-Fi 自动走代理，蜂窝流量与其他 Wi-Fi 自动直连；留空保持手动选择。多个 Wi-Fi 用英文逗号或换行分隔，不会写入 GitHub 或浏览器本地存储（iOS 需授予 Loon 定位权限以读取 SSID）。</p>
+          <label for="loon-office-ssids">公司 Wi-Fi 名称（SSID）</label>
+          <input id="loon-office-ssids" type="password" autocomplete="off" spellcheck="false" placeholder="可选，例如 Company-5G, Company-2.4G">
+          <label class="show-row"><input id="show-loon-office-ssids" type="checkbox">显示 Wi-Fi 名称</label>
+        </div>
+
         <div class="actions">
           <button id="generate-loon" class="primary">生成 Loon 配置</button>
           <button id="copy-loon" class="secondary">复制 Loon</button>
