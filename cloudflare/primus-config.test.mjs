@@ -29,7 +29,7 @@ try {
   records.set('mihomo:modern', JSON.stringify(modern));
   const response = await get('/mihomo/modern');
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('X-Primus-Worker-Revision'), '2026-12-office-emby');
+  assert.equal(response.headers.get('X-Primus-Worker-Revision'), '2026-12-loon-office-ssid');
   const yaml = await response.text();
   for (const value of ['format=clash', '机场:', '自建:', '备用:', '🌐 全球代理策略', '📺 Emby', 'DOMAIN,plex.example.com,📺 Emby', '"plex.example.com": "192.0.2.10"']) assert.ok(yaml.includes(value), value);
   for (const dnsSetting of ['respect-rules: true', 'direct-nameserver:', 'nameserver-policy:', 'https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'proxy-server-nameserver:']) assert.ok(yaml.includes(dnsSetting), dnsSetting);
@@ -65,7 +65,7 @@ try {
   records.set('loon:existing', JSON.stringify(loon));
   const loonResponse = await get('/loon/existing/Primus-Loon.lcf');
   assert.equal(loonResponse.status, 200);
-  assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-office-emby');
+  assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-loon-office-ssid');
   const lcf = await loonResponse.text();
   // Loon 逐字快照：2026-12-14 已核对 v35 办公分流、携客云直连与内置 Emby 关键词输出。
   // 仅规范化模板的两处说明性注释，确保其余 Loon 输出仍与已审阅快照逐字一致。
@@ -100,5 +100,25 @@ try {
     assert.ok(result.subscription_url || result.config_url);
   }
   assert.equal((await worker.fetch(new Request('https://example.com/api/mihomo', { method: 'POST', body: '{}' }), env)).status, 400);
+  // Loon office_ssids switches 办公分流 to ssid group without affecting Apple or persisting to localStorage.
+  const ssidCreated = await worker.fetch(new Request('https://example.com/api/loon', {
+    method: 'POST',
+    body: JSON.stringify({ ...loon, office_ssids: ['Corp-5G', 'Corp WiFi', 'Corp-5G'] })
+  }), env);
+  assert.equal(ssidCreated.status, 200);
+  const ssidToken = new URL((await ssidCreated.json()).config_url).pathname.split('/')[2];
+  const ssidLcf = await (await get(`/loon/${ssidToken}/Primus.lcf`)).text();
+  assert.ok(ssidLcf.includes('办公分流 = ssid, default = DIRECT, cellular = DIRECT, "Corp-5G" = 全球代理策略, "Corp WiFi" = 全球代理策略, img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png'));
+  assert.ok(ssidLcf.includes('Apple = select,DIRECT,全球代理策略'));
+  for (const badSsids of [['bad"ssid'], ['default'], ['a=b']]) {
+    const badRes = await worker.fetch(new Request('https://example.com/api/loon', {
+      method: 'POST',
+      body: JSON.stringify({ ...loon, office_ssids: badSsids })
+    }), env);
+    assert.equal(badRes.status, 400);
+  }
+  assert.ok(builder.includes('loon-office-ssids'));
+  const saveLoonFn = builder.slice(builder.indexOf('  function saveLoonSelections('), builder.indexOf('  function restoreLoonSelections('));
+  assert.ok(!saveLoonFn.includes('office_ssids'), 'office_ssids must not persist in localStorage');
   console.log('PASS: modern/legacy KV, Mihomo/Loon rendering, provider/group preservation, Plex hosts, deployment marker, create and missing-record behavior');
 } finally { globalThis.fetch = originalFetch; }

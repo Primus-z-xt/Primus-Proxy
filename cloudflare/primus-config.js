@@ -3,7 +3,7 @@
 // Mihomo remains backward compatible with legacy KV records created by v1/v2.
 // Deployment marker: verify this header on private config responses after upload.
 // Upstream credentials remain in KV; S-UI Mihomo URLs must request format=clash.
-const WORKER_REVISION = "2026-12-office-emby";
+const WORKER_REVISION = "2026-12-loon-office-ssid";
 
 const MIHOMO_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/mihomo/template.yaml";
 const LOON_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/loon/template.lcf";
@@ -575,6 +575,26 @@ function renderTemplate(template, config) {
 }
 
 
+function normalizeOfficeSsids(value) {
+  const rawList = Array.isArray(value)
+    ? value
+    : (typeof value === "string" ? value.split(/[,，\r\n]+/) : []);
+  const ssids = [];
+  for (const item of rawList) {
+    const ssid = String(item ?? "").trim();
+    if (!ssid) continue;
+    if (ssid.length > 64 || /[\u0000-\u001f\u007f"=,]/.test(ssid)) {
+      throw new Error("公司 Wi-Fi 名称（SSID）包含不支持的字符或长度超限");
+    }
+    if (/^(?:default|cellular)$/i.test(ssid)) {
+      throw new Error("公司 Wi-Fi 名称不能为保留关键字 default 或 cellular");
+    }
+    if (!ssids.includes(ssid)) ssids.push(ssid);
+  }
+  if (ssids.length > 10) throw new Error("公司 Wi-Fi 名称最多支持填写 10 个");
+  return ssids;
+}
+
 function normalizeLoonPayload(body) {
   const enabledSources = uniqueAllowed(body?.enabled_sources, SOURCE_ORDER);
   if (!enabledSources.length) throw new Error("Loon 至少启用一个节点来源");
@@ -596,6 +616,7 @@ function normalizeLoonPayload(body) {
   if (!aiSources.length) throw new Error("Loon AI 至少选择一个已启用来源");
 
   const emby = normalizeEmby(body?.emby, enabledSources);
+  const officeSsids = normalizeOfficeSsids(body?.office_ssids);
   return {
     version: 2,
     profile_name: normalizeProfileName(body?.profile_name),
@@ -605,7 +626,8 @@ function normalizeLoonPayload(body) {
     ai_sources: aiSources,
     auto_select: autoSelect,
     fallback,
-    emby
+    emby,
+    office_ssids: officeSsids
   };
 }
 
@@ -652,6 +674,15 @@ function loonGroup(auto, members, fallback = false) {
   return type + "," + members + ((auto || fallback) ? LOON_AUTO_SUFFIX : "") + (fallback ? ",max-timeout = 5000" : "");
 }
 
+function buildLoonOfficeGroup(ssids) {
+  const icon = "img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png";
+  if (!Array.isArray(ssids) || !ssids.length) {
+    return `办公分流 = select,DIRECT,全球代理策略,${icon}`;
+  }
+  const rules = ssids.map(name => `"${name}" = 全球代理策略`).join(", ");
+  return `办公分流 = ssid, default = DIRECT, cellular = DIRECT, ${rules}, ${icon}`;
+}
+
 function buildLoonGroups(config) {
   const dailyFilters = [];
   for (const sourceKey of selfFirst(config.daily_sources)) {
@@ -685,7 +716,7 @@ function buildLoonGroups(config) {
   }
 
   lines.push(
-    `办公分流 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png`,
+    buildLoonOfficeGroup(config.office_ssids),
     `Apple = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png`
   );
 

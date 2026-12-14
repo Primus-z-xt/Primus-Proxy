@@ -263,7 +263,7 @@ function section(text, name) {
 for (const name of ['Remote Filter', 'Proxy Group']) {
   assert.equal(section(snapshot, name), section(defaultLoon, name), 'static snapshot differs from Worker for ' + name);
 }
-assert.match(snapshot, /^# 版本：v35$/m);
+assert.match(snapshot, /^# 版本：v36$/m);
 assert.doesNotMatch(section(snapshot, 'Remote Filter'), /机场 ·/);
 assert.doesNotMatch(section(snapshot, 'Proxy Group'), /Emby =/);
 for (const kw of ['DOMAIN-KEYWORD,ufvvlvbs,全球代理策略', 'DOMAIN-KEYWORD,023168,全球代理策略']) {

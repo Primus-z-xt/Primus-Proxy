@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 · Loon 支持可选公司 Wi-Fi 自动办公分流（Loon v36）
+
+- Loon 生成器与 Worker 新增可选私有字段 `office_ssids`（「公司 Wi-Fi 名称（SSID）」），支持逗号或换行分隔多名称；填写后将 `办公分流` 自动生成为 `ssid` 策略组（`default = DIRECT, cellular = DIRECT, "<SSID>" = 全球代理策略`），留空仍为 `select` 手动选择。
+- 私有 SSID 不写入 GitHub 与浏览器 `localStorage`，仅在生成远程 Loon 配置时保存至私有 KV；旧 KV 记录向后兼容。
+- 仅升级 Loon 至 v36（Mihomo 保持 v21 不变），更新 `X-Primus-Worker-Revision: 2026-12-loon-office-ssid` 并补充正/反例与隐私回归测试。
+
 ## 2026-12-14 · 合并办公分流、携客云直连、内置 Emby 关键词与生成器文案更新（Mihomo v21 / Loon v35）
 
 - 合并原有 `番茄`、`抖音`、`小红书` 策略组为单一 `🏢 办公分流` / `办公分流`（默认 `DIRECT`，连公司 Wi-Fi 时可一键切换至 `全球代理策略`），三类应用流量全部归入该组。

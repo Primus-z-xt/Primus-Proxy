@@ -280,6 +280,24 @@
     return { enabled: true, domain, ip: rawIp, invalid: "" };
   }
 
+  function parseOfficeSsids(value) {
+    const rawList = String(value || "").split(/[,，\r\n]+/);
+    const ssids = [];
+    for (const item of rawList) {
+      const ssid = item.trim();
+      if (!ssid) continue;
+      if (ssid.length > 64 || /[\u0000-\u001f\u007f"=,]/.test(ssid)) {
+        return { ssids: [], invalid: "公司 Wi-Fi 名称（SSID）包含不支持的字符或长度超限" };
+      }
+      if (/^(?:default|cellular)$/i.test(ssid)) {
+        return { ssids: [], invalid: "公司 Wi-Fi 名称不能为保留关键字 default 或 cellular" };
+      }
+      if (!ssids.includes(ssid)) ssids.push(ssid);
+    }
+    if (ssids.length > 10) return { ssids: [], invalid: "公司 Wi-Fi 名称最多支持填写 10 个" };
+    return { ssids, invalid: "" };
+  }
+
   function isIPv4(value) {
     const parts = String(value).split(".");
     return parts.length === 4 && parts.every(part => /^\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255);
@@ -639,6 +657,7 @@ function realityProviderOverrideLines(prefix = "") {
       document.getElementById("loon-plex-domain").value,
       document.getElementById("loon-plex-origin-ip").value
     );
+    const officeParsed = parseOfficeSsids(document.getElementById("loon-office-ssids")?.value || "");
     return {
       version: 2,
       profile_name: getProfileName(),
@@ -660,7 +679,9 @@ function realityProviderOverrideLines(prefix = "") {
         regions: selectedValues(".loon-emby-region", "region"),
         invalid: embyParsed.invalid,
         plex
-      }
+      },
+      office_ssids: officeParsed.ssids,
+      office_ssids_invalid: officeParsed.invalid
     };
   }
 
@@ -671,6 +692,7 @@ function realityProviderOverrideLines(prefix = "") {
     if (!config.ai_sources.length) return "Loon AI 至少选择一个已启用来源";
     if (config.emby.invalid.length) return `Loon Emby 播放线路格式无效：${config.emby.invalid[0]}`;
     if (config.emby.plex?.invalid) return config.emby.plex.invalid;
+    if (config.office_ssids_invalid) return config.office_ssids_invalid;
     if (config.emby.enabled && !config.emby.sources.length) return "Loon Emby 至少选择一个已启用来源";
     if (config.emby.enabled && !config.emby.regions.length) return "Loon Emby 至少选择一个地区";
     return "";
@@ -714,6 +736,15 @@ function realityProviderOverrideLines(prefix = "") {
     return type + "," + members + ((auto || fallback) ? LOON_AUTO_SUFFIX : "") + (fallback ? ",max-timeout = 5000" : "");
   }
 
+  function buildLoonOfficeGroup(ssids) {
+    const icon = "img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png";
+    if (!Array.isArray(ssids) || !ssids.length) {
+      return `办公分流 = select,DIRECT,全球代理策略,${icon}`;
+    }
+    const rules = ssids.map(name => `"${name}" = 全球代理策略`).join(", ");
+    return `办公分流 = ssid, default = DIRECT, cellular = DIRECT, ${rules}, ${icon}`;
+  }
+
   function buildLoonGroups(config) {
     const dailyFilters = [];
     for (const sourceKey of selfFirst(config.daily_sources)) {
@@ -746,7 +777,7 @@ function realityProviderOverrideLines(prefix = "") {
     }
 
     lines.push(
-      `办公分流 = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png`,
+      buildLoonOfficeGroup(config.office_ssids),
       `Apple = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png`
     );
 
@@ -785,7 +816,8 @@ function realityProviderOverrideLines(prefix = "") {
         plex: config.emby.plex
       },
       fallback: config.fallback,
-      auto_select: config.auto_select
+      auto_select: config.auto_select,
+      office_ssids: config.office_ssids || []
     });
   }
 
@@ -872,10 +904,11 @@ function realityProviderOverrideLines(prefix = "") {
     status.textContent = "正在准备 Loon 配置导入链接…";
 
     try {
+      const { office_ssids_invalid: _ignoredSsidErr, ...payload } = config;
       const response = await fetch(LOON_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config)
+        body: JSON.stringify(payload)
       });
 
       let data = {};
@@ -1009,6 +1042,9 @@ function realityProviderOverrideLines(prefix = "") {
   document.getElementById("show-loon-plex-origin-ip").addEventListener("change", e => {
     document.getElementById("loon-plex-origin-ip").type = e.target.checked ? "text" : "password";
   });
+  document.getElementById("show-loon-office-ssids")?.addEventListener("change", e => {
+    document.getElementById("loon-office-ssids").type = e.target.checked ? "text" : "password";
+  });
   document.getElementById("loon-emby-target").addEventListener("input", () => {
     invalidateLoonGeneration("Loon Emby 线路已变更，请重新生成配置");
   });
@@ -1017,6 +1053,9 @@ function realityProviderOverrideLines(prefix = "") {
   });
   document.getElementById("loon-plex-origin-ip").addEventListener("input", () => {
     invalidateLoonGeneration("Loon Plex 固定解析已变更，请重新生成配置");
+  });
+  document.getElementById("loon-office-ssids")?.addEventListener("input", () => {
+    invalidateLoonGeneration("Loon 公司 Wi-Fi 设置已变更，请重新生成配置");
   });
   for (const key of SOURCE_ORDER) document.getElementById(SOURCE_META[key].enableId).addEventListener("change", syncSourceUi);
   document.querySelectorAll(".daily-source,.daily-region,.ai-source,.emby-source").forEach(el => el.addEventListener("change", () => window.saveSelections()));
