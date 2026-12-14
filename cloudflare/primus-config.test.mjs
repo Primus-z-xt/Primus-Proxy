@@ -67,13 +67,13 @@ try {
   assert.equal(loonResponse.status, 200);
   assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-office-emby');
   const lcf = await loonResponse.text();
-  // Loon 逐字快照：2026-12-12 已核对 v33 防 DNS 泄露加固输出（版本、日期及 DoH / dns-server / hijack-dns）。
+  // Loon 逐字快照：2026-12-14 已核对 v35 办公分流、携客云直连与内置 Emby 关键词输出。
   // 仅规范化模板的两处说明性注释，确保其余 Loon 输出仍与已审阅快照逐字一致。
   const normalizedLcf = lcf
     .replace('# Primus Loon 动态配置模板', '# Primus Loon 动态手动版')
     .replace('# 节点组默认手动选择；可在生成器中按组启用 url-test 或 fallback', '# 全部使用手动选择，不使用 url-test / fallback');
   assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'),
-    'f477344c0d9245bf23fceced6594a195c428a49df2ea6b05f41ae95661bba988', 'Loon output must match the reviewed v34 anti-DNS-leak snapshot');
+    '8cfa32203a076553ff4371b8d4e3d44ce5abed8a95c18c1d03b2bc67c2039f29', 'Loon output must match the reviewed v35 office-group & Emby snapshot');
   for (const value of ['自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks', 'dns-server = 223.5.5.5, 119.29.29.29', 'doh-server = https://dns.alidns.com/dns-query, https://doh.pub/dns-query', 'hijack-dns = *:53']) assert.ok(lcf.includes(value), value);
   assert.ok(!lcf.includes('dns-server = system'));
   for (const appleSetting of ['Apple = select,DIRECT,全球代理策略', 'policy=Apple, tag=Apple, enabled=true', 'captive.apple.com,*.push.apple.com']) assert.ok(lcf.includes(appleSetting), appleSetting);
