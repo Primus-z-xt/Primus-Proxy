@@ -73,7 +73,7 @@ try {
     .replace('# Primus Loon 动态配置模板', '# Primus Loon 动态手动版')
     .replace('# 节点组默认手动选择；可在生成器中按组启用 url-test 或 fallback', '# 全部使用手动选择，不使用 url-test / fallback');
   assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'),
-    'PENDING_V37_SHA256', 'Loon output must match the reviewed v37 siri-llm plugin snapshot');
+    '0b94067644184158519b416ff17907edbb8e2d4dd89011d7dfe1799ab9194a2e', 'Loon output must match the reviewed v37 siri-llm plugin snapshot');
   for (const value of ['自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks', 'dns-server = 223.5.5.5, 119.29.29.29', 'doh-server = https://dns.alidns.com/dns-query, https://doh.pub/dns-query', 'hijack-dns = *:53']) assert.ok(lcf.includes(value), value);
   assert.ok(lcf.includes('https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/siri-llm/Siri.LLM.lpx, enabled=true'));
   assert.ok(lcf.includes('https://rucu6.pages.dev/Plugins/nodecheck.lpx, enabled=true'));
