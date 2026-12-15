@@ -67,14 +67,17 @@ try {
   assert.equal(loonResponse.status, 200);
   assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-loon-office-ssid');
   const lcf = await loonResponse.text();
-  // Loon 逐字快照：2026-12-14 已核对 v36 可选公司 Wi-Fi 分流（空 SSID 默认 select）输出。
+  // Loon 逐字快照：2026-12-15 已核对 v37 插件调整（移除 Kelee Node_detection_tool.lpx、保留 nodecheck.lpx、新增 Siri.LLM.lpx）输出。
   // 仅规范化模板的两处说明性注释，确保其余 Loon 输出仍与已审阅快照逐字一致。
   const normalizedLcf = lcf
     .replace('# Primus Loon 动态配置模板', '# Primus Loon 动态手动版')
     .replace('# 节点组默认手动选择；可在生成器中按组启用 url-test 或 fallback', '# 全部使用手动选择，不使用 url-test / fallback');
   assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'),
-    '489acaf05c125459c60dd4ce676fcfb714973c839aa1e293766aff4713f21d6a', 'Loon output must match the reviewed v36 office-ssid snapshot');
+    '0b94067644184158519b416ff17907edbb8e2d4dd89011d7dfe1799ab9194a2e', 'Loon output must match the reviewed v37 siri-llm plugin snapshot');
   for (const value of ['自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks', 'dns-server = 223.5.5.5, 119.29.29.29', 'doh-server = https://dns.alidns.com/dns-query, https://doh.pub/dns-query', 'hijack-dns = *:53']) assert.ok(lcf.includes(value), value);
+  assert.ok(lcf.includes('https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/siri-llm/Siri.LLM.lpx, enabled=true'));
+  assert.ok(lcf.includes('https://rucu6.pages.dev/Plugins/nodecheck.lpx, enabled=true'));
+  assert.ok(!lcf.includes('Node_detection_tool.lpx'));
   assert.ok(!lcf.includes('dns-server = system'));
   for (const appleSetting of ['Apple = select,DIRECT,全球代理策略', 'policy=Apple, tag=Apple, enabled=true', 'captive.apple.com,*.push.apple.com']) assert.ok(lcf.includes(appleSetting), appleSetting);
   for (const officeEmby of ['办公分流 = select,DIRECT,全球代理策略', 'DOMAIN-SUFFIX,xiekeyun.com,DIRECT', 'DOMAIN-KEYWORD,223789,DIRECT', 'DOMAIN-KEYWORD,duckb1rd,DIRECT', 'DOMAIN-KEYWORD,ufvvlvbs,Emby', 'DOMAIN-KEYWORD,023168,Emby', 'policy=办公分流, tag=小红书', 'policy=办公分流, tag=抖音']) assert.ok(lcf.includes(officeEmby), officeEmby);

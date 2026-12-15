@@ -1,8 +1,8 @@
 # ============================================================
 # Primus Loon 动态配置模板
 # 文件名：Primus-Loon.lcf
-# 版本：v36
-# 更新日期：2026-12-14 16:50:00
+# 版本：v37
+# 更新日期：2026-12-15 19:50:00
 #
 # 节点来源：机场 / 自建 / 备用
 # 日用：来源可选 + 地区多选；AI：固定美国 + 来源可选
@@ -98,8 +98,8 @@ https://kelee.one/Tool/Loon/Lpx/YouTube_remove_ads.lpx, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Prevent_DNS_Leaks.lpx, policy=全球代理策略, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Node_detection_tool.lpx, enabled=true
 https://rucu6.pages.dev/Plugins/nodecheck.lpx, enabled=true
+https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/siri-llm/Siri.LLM.lpx, enabled=true
 
 [Mitm]
 hostname =
