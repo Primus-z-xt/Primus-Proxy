@@ -35,8 +35,8 @@ try {
   for (const dnsSetting of ['respect-rules: true', 'direct-nameserver:', 'nameserver-policy:', 'https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'proxy-server-nameserver:']) assert.ok(yaml.includes(dnsSetting), dnsSetting);
   for (const tunSetting of ['tun:', 'enable: false', 'strict-route: true', '"any:53"', '"tcp://any:53"']) assert.ok(yaml.includes(tunSetting), tunSetting);
   for (const appleSetting of ['🍎 Apple', 'GEOSITE,apple,🍎 Apple']) assert.ok(yaml.includes(appleSetting), appleSetting);
-  for (const officeEmby of ['📲 Telegram', 'GEOSITE,category-ai-!cn,🤖 AI', 'GEOSITE,telegram,📲 Telegram', 'GEOIP,telegram,📲 Telegram,no-resolve', '🏢 办公分流', 'DOMAIN-SUFFIX,xiekeyun.com,DIRECT', 'DOMAIN-KEYWORD,223789,DIRECT', 'DOMAIN-KEYWORD,duckb1rd,DIRECT', 'DOMAIN-KEYWORD,ufvvlvbs,📺 Emby', 'DOMAIN-KEYWORD,023168,📺 Emby', 'GEOSITE,douyin,🏢 办公分流', 'GEOSITE,xiaohongshu,🏢 办公分流', 'GEOSITE,ookla-speedtest,🌐 全球代理策略']) assert.ok(yaml.includes(officeEmby), officeEmby);
-  for (const removed of ['kelee.one', 'rule-providers:']) assert.ok(!yaml.includes(removed), 'removed kelee/rule-providers: ' + removed);
+  for (const officeEmby of ['📲 Telegram', 'RULE-SET,AI,🤖 AI', 'RULE-SET,Telegram,📲 Telegram', 'RULE-SET,TelegramIP,📲 Telegram,no-resolve', 'cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/', '🏢 办公分流', 'DOMAIN-SUFFIX,xiekeyun.com,DIRECT', 'DOMAIN-KEYWORD,223789,DIRECT', 'DOMAIN-KEYWORD,duckb1rd,DIRECT', 'DOMAIN-KEYWORD,ufvvlvbs,📺 Emby', 'DOMAIN-KEYWORD,023168,📺 Emby', 'RULE-SET,DouYin,🏢 办公分流', 'RULE-SET,XiaoHongShu,🏢 办公分流', 'RULE-SET,SpeedtestInternational,🌐 全球代理策略']) assert.ok(yaml.includes(officeEmby), officeEmby);
+  for (const removed of ['kelee.one', 'GEOSITE,douyin', 'GEOSITE,xiaohongshu']) assert.ok(!yaml.includes(removed), 'removed kelee/unsupported geosite: ' + removed);
   for (const removedGroup of ['🍅 番茄', '🎵 抖音', '📕 小红书']) assert.ok(!yaml.includes(removedGroup), 'removed group: ' + removedGroup);
   assert.ok(!yaml.includes('__PROXY_'));
   assert.match(yaml, /^  - DOMAIN-SUFFIX,media\.example\.com,📺 Emby$/m);
@@ -49,7 +49,7 @@ try {
   assert.doesNotMatch(embyBlock, /proxies:/);
   const tgBlock = yaml.slice(yaml.indexOf('  - name: "📲 Telegram"'), yaml.indexOf('  - name: "🏢 办公分流"'));
   assert.ok(tgBlock.includes('- "🚀 日用节点"') && tgBlock.includes('- "🛟 备用节点"'), 'Telegram group offers daily and backup nodes when backup enabled');
-  const providers = yaml.split(/^proxy-providers:/m)[1].split(/^dns:/m)[0];
+  const providers = yaml.split(/^proxy-providers:/m)[1].split(/^rule-providers:/m)[0];
   assert.equal((providers.match(/    type: http/g) || []).length, 3, 'one provider per source');
   records.set('mihomo:nobackup', JSON.stringify({
     version: 3,

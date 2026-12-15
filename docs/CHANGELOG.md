@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 · 修复 Mihomo 在内置精简 GEOSITE.dat 客户端的兼容性（Mihomo v23）
+
+- 将 Mihomo 模板中的 MetaCubeX 细分规则（`AI`、`Telegram`、`TelegramIP`、`DouYin`、`XiaoHongShu`、`SpeedtestInternational`）由本地 `GEOSITE` / `GEOIP` 查找改为通过 jsDelivr CDN 拉取 MetaCubeX `meta` 分支 `rule-providers`（`proxy: DIRECT`），修复 FlClash 等客户端因内置精简 `GEOSITE.dat` 缺少 `douyin` 等分类导致配置加载失败的问题。
+- 仅升级 Mihomo 至 v23（Loon 保持 v38 不变）；Cloudflare Worker 实时拉取 `main` 模板与版本清单，无需重新部署。
+
 ## 2026-12-15 · 全量切换 MetaCubeX 日更规则集并新增 Telegram 策略组（Mihomo v22 / Loon v38）
 
 - **全量迁移至 MetaCubeX 日更开源规则集**：
