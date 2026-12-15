@@ -1,49 +1,28 @@
 # Primus Proxy
 
-为 **Clash / Mihomo** 和 **Loon** 生成个人代理配置，将机场、自建和备用节点按用途与地区整理，支持日用、AI 及可选的 Emby / Plex 分流。
+统一维护 **Mihomo / Clash** 与 **Loon** 个人代理配置，支持机场 / 自建 / 备用节点分流与在线生成。
 
-**[打开配置生成器 →](https://primus-z-xt.github.io/Primus-Proxy/)**
+**[打开在线配置生成器 →](https://primus-z-xt.github.io/Primus-Proxy/)**
 
-节点订阅需自行提供。生成器的来源、地区和测速等勾选项初始全部关闭，请按需选择后生成。本次更新会一次性重置旧版保存的默认选择，此后保留您主动保存的设置；已有远程订阅不受影响。日用、备用、AI、Emby 四类节点卡片均可独立开启 `url-test` 自动择优或 `fallback` 故障切换，两项默认关闭且互斥；均关闭时手动选择。测速统一使用 `https://www.gstatic.com/generate_204`。fallback 按既有来源及节点顺序选择首个可用节点，不会自动添加未选择的来源或备用线路。
+## 核心特性
 
-“配置名称”默认为 **Primus**，可自定义，留空恢复默认。下载文件为 `<名称>.yaml` / `<名称>.lcf`，在线订阅和一键导入也携带该名称；节点名称不受影响。修改名称后重新生成订阅，已经保存的远程订阅继续使用原名称；未保存名称的旧订阅默认为 Primus。
+- **MetaCubeX 日更规则**：全量基于 `MetaCubeX/meta-rules-dat`，内置 `全球代理策略`、`日用/主力节点`、`备用节点`、`AI（固定美国）`、`Telegram`、`办公分流`、`Apple` 及可选 `Emby / Plex`。
+- **按需勾选与测速**：表单选项初始全部关闭并标注**必选 / 可选**，选择状态保存在本地浏览器；支持自定义配置名称（默认 `Primus`）与每组独立可选 `url-test` / `fallback`（默认手动）。
+- **防泄露与兼容**：双端内置防 DNS 泄露配置；Mihomo 自动为 REALITY VLESS 节点注入 `X25519MLKEM768` 与 `chrome` 指纹兼容参数。
 
-## Clash / Mihomo 怎么用
+## Mihomo / Clash 使用
 
-1. 在生成器选择 **Mihomo / Clash**，手动启用需要的“机场 / 自建 / 备用”来源并填入订阅。
-2. 选择日用节点的来源与地区；AI 地区固定美国，按需选择来源。
-3. 需要媒体分流时填写 Emby / Plex 设置，不使用时留空。
-4. 点击 **生成订阅链接**，复制到客户端或点击 **一键导入 Mihomo / Clash 客户端**。只需要本地文件时，点击 **生成配置** 后下载 YAML。
+1. 在 **Mihomo / Clash** 页签启用至少一个节点来源（`机场 / 自建 / 备用`）并填入 Clash 格式订阅（S-UI 需带 `format=clash`）。
+2. 选择**日用节点**来源与地区、**AI** 来源；按需填写 **Emby / Plex**、测速开关或自定义名称。
+3. 点击 **生成配置** 本地下载 YAML；需要跨设备或自动更新时，可点击 **生成订阅链接** 并一键导入 Mihomo / Clash 客户端。
 
-请填写 Clash / Mihomo 格式的节点订阅：S-UI 使用 `format=clash`，3x-ui 使用其 Clash 格式入口。生成器自动为 REALITY VLESS 节点加入 X25519MLKEM768 兼容字段并选择 chrome 指纹；客户端内核也须支持。
+## Loon 使用
 
-## Loon 怎么用
+1. 切换到 **Loon** 页签，选择启用的来源、日用地区与 AI 来源；按需填写 **Emby / Plex** 或 **公司 Wi-Fi 名称（SSID）**（填写后 `办公分流` 自动切换为 `ssid` 策略组，iOS 需授予 Loon 定位权限）。
+2. 生成并一键导入 Loon 配置（或下载 `.lcf` 文件），也可直接使用仓库预设的公开静态配置 [Primus-Loon.lcf](./loon/Primus-Loon.lcf)（自建 + 备用、美国、手动）。
+3. 在 Loon App 内手动添加对应的节点订阅资源，名称必须严格使用 **`机场` / `自建` / `备用`**（节点 URL 不写入配置文件）。
 
-1. 切换到 **Loon**，手动选择需要的节点来源与地区，按需填写媒体设置和开启自动测速。
-2. 点击 **生成 Loon 配置**，再点击 **一键导入 Loon 配置**。
-3. 在 Loon App 内单独添加节点订阅资源，名称与启用来源对应，必须使用 **机场 / 自建 / 备用**。
+## 隐私与文档
 
-Loon 配置与节点资源分开维护，生成器不接收 Loon 的节点订阅链接。公开的 `loon/Primus-Loon.lcf` 保留自建/备用、美国、手动选择的独立预设，不等于空白表单的初始选择；如需不同策略、Emby/Plex 或公司 Wi-Fi 自动切换，请使用 Builder 动态生成。生成器的「公司 Wi-Fi 名称（SSID）」为可选私有字段，填写后会将 Loon 的 `办公分流` 设为 `ssid` 策略组（连上公司 Wi-Fi 自动走代理，蜂窝与其他 Wi-Fi 自动直连），不会写入 GitHub 或浏览器本地存储。
-
-## Emby / Plex 与后续调整
-
-- Emby 可单独选择来源和地区。Clash 中直接选节点；备用来源只纳入符合所选地区的大流量节点。
-- Plex 固定源站是可选项，需要时同时填写域名和源 IP，复用 Emby 策略。
-- 修改生成器中的来源、地区或媒体设置后，重新生成并导入配置。在客户端内更换已列出的节点，无需重新生成。
-
-## 使用提醒
-
-- 本地“生成配置”不会上传填写的订阅链接和媒体设置。
-- 生成远程订阅或一键导入 Loon 时，相关配置会发送到 `config.primusz.top` 保存；其中 Loon 不包含节点订阅链接。
-- 私有配置链接等同访问密钥，请勿公开分享，也不要把真实节点订阅、认证 token 或媒体线路提交到 GitHub。测试代码只能使用虚构标识。
-- 改变生成器的来源、地区或自动测速设置后请重新生成配置；已经生成的私有订阅 token 不会自动继承页面新选项。
-
-## 更多资料
-
-- [维护与架构说明](./docs/PRODUCTION_BASELINE.md)
-- [Debian 12 / 3x-ui REALITY 部署](./docs/deployment/Primus-VPS-3XUI-REALITY-SOP.md)
-- [历史 VPS / S-UI 部署、升级与故障排查](./docs/deployment/Primus-VPS-SUI-SOP.md)
-- [变更记录](./docs/CHANGELOG.md) · [当前配置版本](./VERSION.json)
-
-> **给 AI / Agent：** 修改前请先阅读 [AGENTS.md](./AGENTS.md)，并检查目标分支中的实际代码与配置。README 主要介绍功能和使用方法，具体行为以代码为准。
-
+- **隐私边界**：本地生成不上传任何链接与私有信息；生成的远程订阅 / Loon 私有链接等同密钥请勿公开分享；Emby / Plex 与公司 Wi-Fi SSID 均不写入 GitHub 或浏览器 `localStorage`。
+- **延伸阅读**：[维护与架构](./docs/PRODUCTION_BASELINE.md) · [3x-ui REALITY 部署](./docs/deployment/Primus-VPS-3XUI-REALITY-SOP.md) · [变更记录](./docs/CHANGELOG.md) · [配置版本](./VERSION.json) · [Agent 指引](./AGENTS.md)
