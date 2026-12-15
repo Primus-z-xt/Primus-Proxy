@@ -84,7 +84,7 @@ try {
     .replace('# Primus Loon 动态配置模板', '# Primus Loon 动态手动版')
     .replace('# 节点组默认手动选择；可在生成器中按组启用 url-test 或 fallback', '# 全部使用手动选择，不使用 url-test / fallback');
   assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'),
-    'PENDING_V38_SHA256', 'Loon output must match the reviewed v38 metacubex-telegram snapshot');
+    '16b5a7459c3caaf043e572e79dae7fec2404dbf5ddbfb936064a3a9409ed6c17', 'Loon output must match the reviewed v38 metacubex-telegram snapshot');
   for (const value of [
     '自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks',
     'dns-server = 223.5.5.5, 119.29.29.29', 'doh-server = https://dns.alidns.com/dns-query, https://doh.pub/dns-query', 'hijack-dns = *:53',
