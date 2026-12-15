@@ -1,8 +1,8 @@
 # ============================================================
 # Primus Loon 动态配置模板
 # 文件名：Primus-Loon.lcf
-# 版本：v37
-# 更新日期：2026-12-15 19:50:00
+# 版本：v38
+# 更新日期：2026-12-15 20:15:00
 #
 # 节点来源：机场 / 自建 / 备用
 # 日用：来源可选 + 地区多选；AI：固定美国 + 来源可选
@@ -34,8 +34,8 @@ disconnect-on-policy-change = true
 internet-test-url = http://connectivitycheck.platform.hicloud.com/generate_204
 proxy-test-url = https://www.gstatic.com/generate_204
 resource-parser = https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-parser.loon.min.js
-geoip-url = https://geodata.kelee.one/Country-Masaiki.mmdb
-ipasn-url = https://geodata.kelee.one/GeoLite2-ASN-P3TERX.mmdb
+geoip-url = https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/country.mmdb
+ipasn-url = https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb
 skip-proxy = 192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,localhost,*.local,e.crashlytics.com,captive.apple.com,*.push.apple.com
 bypass-tun = 10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,192.0.0.0/24,192.0.2.0/24,192.88.99.0/24,192.168.0.0/16,198.51.100.0/24,203.0.113.0/24,224.0.0.0/4,255.255.255.255/32
 
@@ -67,24 +67,47 @@ DOMAIN-SUFFIX,fanqienovel.com,办公分流
 DOMAIN,novel.snssdk.com,办公分流
 DOMAIN,reading.snssdk.com,办公分流
 
+# Telegram IP（源自 MetaCubeX geoip/telegram，no-resolve 避免触发本地 DNS 解析）
+IP-CIDR,91.105.192.0/23,Telegram,no-resolve
+IP-CIDR,91.108.4.0/22,Telegram,no-resolve
+IP-CIDR,91.108.8.0/21,Telegram,no-resolve
+IP-CIDR,91.108.16.0/21,Telegram,no-resolve
+IP-CIDR,91.108.56.0/22,Telegram,no-resolve
+IP-CIDR,95.161.64.0/20,Telegram,no-resolve
+IP-CIDR,149.154.160.0/20,Telegram,no-resolve
+IP-CIDR,185.76.151.0/24,Telegram,no-resolve
+IP-CIDR6,2001:67c:4e8::/48,Telegram,no-resolve
+IP-CIDR6,2001:b28:f23c::/47,Telegram,no-resolve
+IP-CIDR6,2001:b28:f23f::/48,Telegram,no-resolve
+IP-CIDR6,2a0a:f280::/32,Telegram,no-resolve
+
+# 局域网与中国大陆纯 IP 直连（no-resolve 仅匹配纯 IP 连接，不触发域名本地 DNS 解析）
+IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+GEOIP,CN,DIRECT,no-resolve
+
 # 其他未命中流量
 FINAL,全球代理策略
 
 [Remote Rule]
-# 专项分流
-https://rule.kelee.one/Loon/XiaoHongShu.lsr, policy=办公分流, tag=小红书, enabled=true
-https://rule.kelee.one/Loon/DouYin.lsr, policy=办公分流, tag=抖音, enabled=true
-https://kelee.one/Tool/Loon/Lsr/AI.lsr, policy=AI, tag=AI, enabled=true
-https://kelee.one/Tool/Loon/Lsr/SpeedtestInternational.lsr, policy=全球代理策略, tag=Speedtest Intl, enabled=true
+# 专项分流（全量 MetaCubeX / meta-rules-dat 日更规则集）
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-ai-!cn.list, policy=AI, tag=AI, enabled=true
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/telegram.list, policy=Telegram, tag=Telegram, enabled=true
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/xiaohongshu.list, policy=办公分流, tag=小红书, enabled=true
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/douyin.list, policy=办公分流, tag=抖音, enabled=true
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/ookla-speedtest.list, policy=全球代理策略, tag=Speedtest Intl, enabled=true
 
 # Apple / Microsoft 分流（Apple CN 固定直连；其余 Apple 服务走 Apple 策略组，默认直连可按需切换代理）
-https://raw.githubusercontent.com/lateautumn2/ruleset_geodata/clash-ruleset/apple-cn.list, policy=DIRECT, tag=Apple CN, enabled=true
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/apple-cn.list, policy=DIRECT, tag=Apple CN, enabled=true
 https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/apple.list, policy=Apple, tag=Apple, enabled=true
-https://raw.githubusercontent.com/lateautumn2/ruleset_geodata/clash-ruleset/microsoft-cn.list, policy=DIRECT, tag=Microsoft CN, enabled=true
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/microsoft@cn.list, policy=DIRECT, tag=Microsoft CN, enabled=true
 
 # 基础直连规则保持末尾
-https://kelee.one/Tool/Loon/Lsr/LAN_SPLITTER.lsr, policy=DIRECT, tag=LAN, enabled=true
-https://kelee.one/Tool/Loon/Lsr/REGION_SPLITTER.lsr, policy=DIRECT, tag=CN REGION, enabled=true
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/private.list, policy=DIRECT, tag=LAN, enabled=true
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/cn.list, policy=DIRECT, tag=CN, enabled=true
 
 [Host]
 # __PRIVATE_HOSTS__

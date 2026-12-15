@@ -1,8 +1,8 @@
 # ============================================================
 # Primus Mihomo / Clash
 # 文件名：Primus-Mihomo.yaml
-# 版本：v21
-# 更新日期：2026-12-14 16:15:00
+# 版本：v22
+# 更新日期：2026-12-15 20:15:00
 #
 # 节点来源：机场 / 自建 / 备用
 # 日用：来源可选 + 地区多选；AI：固定美国 + 来源可选
@@ -31,7 +31,7 @@ geox-url:
   geoip: "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip-lite.dat"
   geosite: "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat"
   mmdb: "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/country-lite.mmdb"
-  asn: "https://github.com/xishang0128/geoip/releases/download/latest/GeoLite2-ASN.mmdb"
+  asn: "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb"
 
 # -------------------------
 # 节点来源
@@ -39,46 +39,6 @@ geox-url:
 # -------------------------
 proxy-providers:
 __PROXY_PROVIDERS__
-
-# -------------------------
-# 远程规则
-# -------------------------
-rule-providers:
-  AI:
-    type: http
-    behavior: classical
-    format: yaml
-    path: ./rule_provider/ai.yaml
-    url: "https://kelee.one/Tool/Clash/Rule/AI.yaml"
-    interval: 86400
-    proxy: DIRECT
-
-  DouYin:
-    type: http
-    behavior: classical
-    format: yaml
-    path: ./rule_provider/douyin.yaml
-    url: "https://rule.kelee.one/Clash/DouYin.yaml"
-    interval: 86400
-    proxy: DIRECT
-
-  XiaoHongShu:
-    type: http
-    behavior: classical
-    format: yaml
-    path: ./rule_provider/xiaohongshu.yaml
-    url: "https://rule.kelee.one/Clash/XiaoHongShu.yaml"
-    interval: 86400
-    proxy: DIRECT
-
-  SpeedtestInternational:
-    type: http
-    behavior: classical
-    format: yaml
-    path: ./rule_provider/speedtest-international.yaml
-    url: "https://kelee.one/Tool/Clash/Rule/SpeedtestInternational.yaml"
-    interval: 86400
-    proxy: DIRECT
 
 # -------------------------
 # 私有 Plex 固定解析
@@ -179,17 +139,21 @@ rules:
   - GEOSITE,category-ads-all,REJECT
 
   # AI：地区固定美国，来源由 Builder 选择
-  - RULE-SET,AI,🤖 AI
+  - GEOSITE,category-ai-!cn,🤖 AI
+
+  # Telegram：可选日用节点或备用节点
+  - GEOSITE,telegram,📲 Telegram
+  - GEOIP,telegram,📲 Telegram,no-resolve
 
   # 办公分流（默认直连，连公司 Wi-Fi 时可一键切换代理：番茄 / 抖音 / 小红书）
   - DOMAIN-SUFFIX,fanqienovel.com,🏢 办公分流
   - DOMAIN,novel.snssdk.com,🏢 办公分流
   - DOMAIN,reading.snssdk.com,🏢 办公分流
-  - RULE-SET,DouYin,🏢 办公分流
-  - RULE-SET,XiaoHongShu,🏢 办公分流
+  - GEOSITE,douyin,🏢 办公分流
+  - GEOSITE,xiaohongshu,🏢 办公分流
 
   # 国际测速
-  - RULE-SET,SpeedtestInternational,🌐 全球代理策略
+  - GEOSITE,ookla-speedtest,🌐 全球代理策略
 
   # Apple 中国区固定直连；其余 Apple 服务走 Apple 策略组（默认直连，可按需切换代理）
   - GEOSITE,apple-cn,DIRECT

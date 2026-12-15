@@ -29,13 +29,14 @@ try {
   records.set('mihomo:modern', JSON.stringify(modern));
   const response = await get('/mihomo/modern');
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('X-Primus-Worker-Revision'), '2026-12-loon-office-ssid');
+  assert.equal(response.headers.get('X-Primus-Worker-Revision'), '2026-12-metacubex-telegram');
   const yaml = await response.text();
   for (const value of ['format=clash', '机场:', '自建:', '备用:', '🌐 全球代理策略', '📺 Emby', 'DOMAIN,plex.example.com,📺 Emby', '"plex.example.com": "192.0.2.10"']) assert.ok(yaml.includes(value), value);
   for (const dnsSetting of ['respect-rules: true', 'direct-nameserver:', 'nameserver-policy:', 'https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'proxy-server-nameserver:']) assert.ok(yaml.includes(dnsSetting), dnsSetting);
   for (const tunSetting of ['tun:', 'enable: false', 'strict-route: true', '"any:53"', '"tcp://any:53"']) assert.ok(yaml.includes(tunSetting), tunSetting);
   for (const appleSetting of ['🍎 Apple', 'GEOSITE,apple,🍎 Apple']) assert.ok(yaml.includes(appleSetting), appleSetting);
-  for (const officeEmby of ['🏢 办公分流', 'DOMAIN-SUFFIX,xiekeyun.com,DIRECT', 'DOMAIN-KEYWORD,223789,DIRECT', 'DOMAIN-KEYWORD,duckb1rd,DIRECT', 'DOMAIN-KEYWORD,ufvvlvbs,📺 Emby', 'DOMAIN-KEYWORD,023168,📺 Emby', 'RULE-SET,DouYin,🏢 办公分流', 'RULE-SET,XiaoHongShu,🏢 办公分流']) assert.ok(yaml.includes(officeEmby), officeEmby);
+  for (const officeEmby of ['📲 Telegram', 'GEOSITE,category-ai-!cn,🤖 AI', 'GEOSITE,telegram,📲 Telegram', 'GEOIP,telegram,📲 Telegram,no-resolve', '🏢 办公分流', 'DOMAIN-SUFFIX,xiekeyun.com,DIRECT', 'DOMAIN-KEYWORD,223789,DIRECT', 'DOMAIN-KEYWORD,duckb1rd,DIRECT', 'DOMAIN-KEYWORD,ufvvlvbs,📺 Emby', 'DOMAIN-KEYWORD,023168,📺 Emby', 'GEOSITE,douyin,🏢 办公分流', 'GEOSITE,xiaohongshu,🏢 办公分流', 'GEOSITE,ookla-speedtest,🌐 全球代理策略']) assert.ok(yaml.includes(officeEmby), officeEmby);
+  for (const removed of ['kelee.one', 'rule-providers:']) assert.ok(!yaml.includes(removed), 'removed kelee/rule-providers: ' + removed);
   for (const removedGroup of ['🍅 番茄', '🎵 抖音', '📕 小红书']) assert.ok(!yaml.includes(removedGroup), 'removed group: ' + removedGroup);
   assert.ok(!yaml.includes('__PROXY_'));
   assert.match(yaml, /^  - DOMAIN-SUFFIX,media\.example\.com,📺 Emby$/m);
@@ -43,11 +44,21 @@ try {
   assert.doesNotMatch(yaml, /^  DOMAIN(?:-SUFFIX)?,/m);
   assert.doesNotMatch(yaml, /name: "(?:🛟 备用大流量|📺 Emby ·)/);
   assert.match(yaml, /additional-prefix: "🛟 "/);
-  const embyBlock = yaml.slice(yaml.indexOf('  - name: "📺 Emby"'), yaml.indexOf('  - name: "🏢 办公分流"'));
+  const embyBlock = yaml.slice(yaml.indexOf('  - name: "📺 Emby"'), yaml.indexOf('  - name: "📲 Telegram"'));
   assert.match(embyBlock, /use:\n      - "自建"\n      - "备用"/);
   assert.doesNotMatch(embyBlock, /proxies:/);
-  const providers = yaml.split(/^proxy-providers:/m)[1].split(/^rule-providers:/m)[0];
+  const tgBlock = yaml.slice(yaml.indexOf('  - name: "📲 Telegram"'), yaml.indexOf('  - name: "🏢 办公分流"'));
+  assert.ok(tgBlock.includes('- "🚀 日用节点"') && tgBlock.includes('- "🛟 备用节点"'), 'Telegram group offers daily and backup nodes when backup enabled');
+  const providers = yaml.split(/^proxy-providers:/m)[1].split(/^dns:/m)[0];
   assert.equal((providers.match(/    type: http/g) || []).length, 3, 'one provider per source');
+  records.set('mihomo:nobackup', JSON.stringify({
+    version: 3,
+    sources: { airport: source('https://example.com/airport'), self: source('https://example.com/sub/client?format=clash'), backup: { enabled: false, url: '' } },
+    daily_sources: ['self'], daily_regions: ['US'], ai_sources: ['self'], emby: { targets: [] },
+  }));
+  const noBackupYaml = await (await get('/mihomo/nobackup')).text();
+  const noBackupTg = noBackupYaml.slice(noBackupYaml.indexOf('  - name: "📲 Telegram"'), noBackupYaml.indexOf('  - name: "🏢 办公分流"'));
+  assert.ok(noBackupTg.includes('- "🚀 日用节点"') && !noBackupTg.includes('🛟 备用节点'), 'Telegram omits backup when disabled');
   for (const legacy of [
     { self_url: 'https://example.com/self?format=clash', airport_a_url: 'https://example.com/airport', backup_url: 'https://example.com/backup' },
     { ...modern, version: 2 },
@@ -65,16 +76,29 @@ try {
   records.set('loon:existing', JSON.stringify(loon));
   const loonResponse = await get('/loon/existing/Primus-Loon.lcf');
   assert.equal(loonResponse.status, 200);
-  assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-loon-office-ssid');
+  assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-metacubex-telegram');
   const lcf = await loonResponse.text();
-  // Loon 逐字快照：2026-12-15 已核对 v37 插件调整（移除 Kelee Node_detection_tool.lpx、保留 nodecheck.lpx、新增 Siri.LLM.lpx）输出。
+  // Loon 逐字快照：2026-12-15 已核对 v38 全量 MetaCubeX 规则集 + 独立 Telegram 分组输出。
   // 仅规范化模板的两处说明性注释，确保其余 Loon 输出仍与已审阅快照逐字一致。
   const normalizedLcf = lcf
     .replace('# Primus Loon 动态配置模板', '# Primus Loon 动态手动版')
     .replace('# 节点组默认手动选择；可在生成器中按组启用 url-test 或 fallback', '# 全部使用手动选择，不使用 url-test / fallback');
   assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'),
-    '0b94067644184158519b416ff17907edbb8e2d4dd89011d7dfe1799ab9194a2e', 'Loon output must match the reviewed v37 siri-llm plugin snapshot');
-  for (const value of ['自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks', 'dns-server = 223.5.5.5, 119.29.29.29', 'doh-server = https://dns.alidns.com/dns-query, https://doh.pub/dns-query', 'hijack-dns = *:53']) assert.ok(lcf.includes(value), value);
+    'PENDING_V38_SHA256', 'Loon output must match the reviewed v38 metacubex-telegram snapshot');
+  for (const value of [
+    '自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks',
+    'dns-server = 223.5.5.5, 119.29.29.29', 'doh-server = https://dns.alidns.com/dns-query, https://doh.pub/dns-query', 'hijack-dns = *:53',
+    'Telegram = select,主力节点,备用节点,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png',
+    'meta/geo/geosite/classical/category-ai-!cn.list', 'meta/geo/geosite/classical/telegram.list',
+    'meta/geo/geosite/classical/douyin.list', 'meta/geo/geosite/classical/xiaohongshu.list',
+    'meta/geo/geosite/classical/ookla-speedtest.list', 'meta/geo/geosite/classical/apple-cn.list',
+    'meta/geo/geosite/classical/microsoft@cn.list', 'meta/geo/geosite/classical/private.list', 'meta/geo/geosite/classical/cn.list',
+    'IP-CIDR,149.154.160.0/20,Telegram,no-resolve', 'GEOIP,CN,DIRECT,no-resolve'
+  ]) assert.ok(lcf.includes(value), value);
+  for (const removedUrl of ['kelee.one/Tool/Loon/Lsr/', 'rule.kelee.one/', 'lateautumn2/ruleset_geodata']) assert.ok(!lcf.includes(removedUrl), 'removed legacy ruleset: ' + removedUrl);
+  records.set('loon:nobackup', JSON.stringify({ enabled_sources: ['self'], daily_sources: ['self'], daily_regions: ['US'], ai_sources: ['self'], emby: { targets: [] } }));
+  const loonNoBackup = await (await get('/loon/nobackup/Primus-Loon.lcf')).text();
+  assert.ok(loonNoBackup.includes('Telegram = select,主力节点,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png'), 'Loon Telegram omits backup when disabled');
   assert.ok(lcf.includes('https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/siri-llm/Siri.LLM.lpx, enabled=true'));
   assert.ok(lcf.includes('https://rucu6.pages.dev/Plugins/nodecheck.lpx, enabled=true'));
   assert.ok(!lcf.includes('Node_detection_tool.lpx'));

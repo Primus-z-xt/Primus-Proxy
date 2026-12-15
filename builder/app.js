@@ -532,6 +532,15 @@ function realityProviderOverrideLines(prefix = "") {
     }
 
     lines.push(
+      ``,
+      `  - name: "📲 Telegram"`,
+      `    type: select`,
+      `    proxies:`,
+      `      - "🚀 日用节点"`
+    );
+    if (hasBackup) lines.push(`      - "🛟 备用节点"`);
+
+    lines.push(
       ``, `  - name: "🏢 办公分流"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`,
       ``, `  - name: "🍎 Apple"`, `    type: select`, `    proxies:`, `      - DIRECT`, `      - "🌐 全球代理策略"`
     );
@@ -777,6 +786,7 @@ function realityProviderOverrideLines(prefix = "") {
     }
 
     lines.push(
+      `Telegram = select,${globalItems.join(",")},img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png`,
       buildLoonOfficeGroup(config.office_ssids),
       `Apple = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png`
     );

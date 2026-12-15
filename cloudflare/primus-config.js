@@ -3,7 +3,7 @@
 // Mihomo remains backward compatible with legacy KV records created by v1/v2.
 // Deployment marker: verify this header on private config responses after upload.
 // Upstream credentials remain in KV; S-UI Mihomo URLs must request format=clash.
-const WORKER_REVISION = "2026-12-loon-office-ssid";
+const WORKER_REVISION = "2026-12-metacubex-telegram";
 
 const MIHOMO_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/mihomo/template.yaml";
 const LOON_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/loon/template.lcf";
@@ -369,6 +369,14 @@ function buildGroupsLegacy(config) {
   for (const name of aiProviders) lines.push(`      - "${name}"`);
   lines.push(
     ``,
+    `  - name: "📲 Telegram"`,
+    `    type: select`,
+    `    proxies:`,
+    `      - "🚀 日用节点"`
+  );
+  if (hasBackup) lines.push(`      - "🛟 备用节点"`);
+  lines.push(
+    ``,
     `  - name: "🏢 办公分流"`,
     `    type: select`,
     `    proxies:`,
@@ -516,6 +524,15 @@ function buildGroups(config) {
     for (const key of selfFirst(config.emby.sources)) lines.push(`      - "${SOURCE_META[key].label}"`);
     lines.push(`    filter: '${mihomoEmbyRegex(config.emby.regions)}'`);
   }
+
+  lines.push(
+    ``,
+    `  - name: "📲 Telegram"`,
+    `    type: select`,
+    `    proxies:`,
+    `      - "🚀 日用节点"`
+  );
+  if (hasBackup) lines.push(`      - "🛟 备用节点"`);
 
   lines.push(
     ``,
@@ -716,6 +733,7 @@ function buildLoonGroups(config) {
   }
 
   lines.push(
+    `Telegram = select,${globalItems.join(",")},img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png`,
     buildLoonOfficeGroup(config.office_ssids),
     `Apple = select,DIRECT,全球代理策略,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png`
   );
