@@ -117,6 +117,23 @@
       background: linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.45));
     }
     h3 { margin: 0 0 12px; font-size: 16px; letter-spacing: -.012em; }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; margin: 0 0 12px;
+    }
+    .card-head h3, .card-head label { margin: 0; }
+    .tag {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: .02em; white-space: nowrap;
+    }
+    .tag-required {
+      color: var(--accent); background: var(--accent-soft);
+      border: 1px solid rgba(105,87,245,.22);
+    }
+    .tag-optional {
+      color: var(--muted); background: rgba(111,114,128,.10);
+      border: 1px solid var(--line);
+    }
     label { display: block; font-weight: 650; margin: 12px 0 6px; }
     input, textarea {
       width: 100%; border: 1px solid var(--line); color: var(--text);
@@ -307,6 +324,7 @@
       .subcard { background: linear-gradient(180deg,rgba(31,34,45,.82),rgba(25,28,37,.72)); }
       input { background: rgba(30,33,43,.9); }
       .check-item { background: rgba(34,37,48,.72); }
+      .tag-optional { background: rgba(255,255,255,.07); }
       .check-item input[type="checkbox"],
       .source-title input[type="checkbox"],
       .show-row input[type="checkbox"] {
@@ -341,7 +359,10 @@
 
     <section class="card">
       <div class="subcard">
-        <label for="profile-name">配置名称</label>
+        <div class="card-head">
+          <label for="profile-name">配置名称</label>
+          <span class="tag tag-optional">可选 · 默认 Primus</span>
+        </div>
         <input id="profile-name" type="text" value="Primus" maxlength="64" placeholder="Primus" autocomplete="off">
         <p class="hint">默认为 Primus，可自定义；留空恢复默认。用于下载文件和订阅导入名称。</p>
       </div>
@@ -352,8 +373,11 @@
 
       <div id="mihomo-panel" class="panel">
         <div class="subcard">
-          <h3>节点来源</h3>
-          <p class="sub">所有选项初始关闭，请按需选择来源、地区和策略后生成。后续保留您主动保存的选择。</p>
+          <div class="card-head">
+            <h3>节点来源</h3>
+            <span class="tag tag-required">必选 · 至少 1 项</span>
+          </div>
+          <p class="sub">所有选项初始关闭，请按需选择来源、地区和策略后生成；各卡片已标注必选或可选，后续保留您主动保存的选择。</p>
           <div class="source-row">
             <label class="source-title"><input id="enable-airport" type="checkbox">机场</label>
             <input id="airport-url" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴机场 Clash / Mihomo 订阅链接">
@@ -371,25 +395,33 @@
         </div>
 
         <div class="subcard">
-          <h3>🛟 备用节点</h3>
+          <div class="card-head">
+            <h3>🛟 备用节点</h3>
+            <span class="tag tag-optional">可选 · 启用备用时生效</span>
+          </div>
           <p class="hint">仅在启用「备用」来源时生成该策略组。</p>
+          <div class="group-title">节点切换策略 · 可选（默认手动）</div>
           <label class="show-row"><input id="auto-backup" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="fallback-backup" type="checkbox">故障自动切换（fallback）</label>
           <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
         </div>
 
         <div class="subcard">
-          <h3>🚀 日用节点</h3>
-          <div class="group-title">来源</div>
+          <div class="card-head">
+            <h3>🚀 日用节点</h3>
+            <span class="tag tag-required">必选</span>
+          </div>
+          <div class="group-title">来源 · 至少选 1 项</div>
           <div class="option-grid source-grid">
             <label class="check-item"><input class="daily-source" data-source="airport" type="checkbox">机场</label>
             <label class="check-item"><input class="daily-source" data-source="self" type="checkbox">自建</label>
             <label class="check-item"><input class="daily-source" data-source="backup" type="checkbox">备用</label>
           </div>
+          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
           <label class="show-row"><input id="auto-daily" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="fallback-daily" type="checkbox">故障自动切换（fallback）</label>
           <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-          <div class="group-title">地区 · 可多选</div>
+          <div class="group-title">地区 · 必选（可多选）</div>
           <div class="inline-actions">
             <button id="select-all-regions" type="button" class="secondary mini">全选</button>
             <button id="clear-regions" type="button" class="secondary mini">清空</button>
@@ -398,23 +430,30 @@
         </div>
 
         <div class="subcard">
-          <h3>🤖 AI</h3>
+          <div class="card-head">
+            <h3>🤖 AI</h3>
+            <span class="tag tag-required">必选</span>
+          </div>
           <div class="group-title">地区</div>
           <div class="fixed"><span class="region-flag" data-code="US" data-emoji="🇺🇸">🇺🇸</span><span>美国 · 固定</span></div>
-          <div class="group-title">来源</div>
+          <div class="group-title">来源 · 至少选 1 项</div>
           <div class="option-grid source-grid">
             <label class="check-item"><input class="ai-source" data-source="airport" type="checkbox">机场</label>
             <label class="check-item"><input class="ai-source" data-source="self" type="checkbox">自建</label>
             <label class="check-item"><input class="ai-source" data-source="backup" type="checkbox">备用</label>
           </div>
+          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
           <label class="show-row"><input id="auto-ai" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="fallback-ai" type="checkbox">故障自动切换（fallback）</label>
           <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
         </div>
 
         <div class="subcard">
-          <h3>📺 Emby</h3>
-          <p class="hint">填写后启用独立 Emby 分流。线路不会写入 GitHub，也不会保存到浏览器本地存储；只有生成远程订阅时才会随配置保存到你的私有 KV。</p>
+          <div class="card-head">
+            <h3>📺 Emby</h3>
+            <span class="tag tag-optional">可选 · 不填则跳过</span>
+          </div>
+          <p class="hint">整张卡片均为可选；不填私有 Emby / Plex 线路时不生成独立 Emby 分组（内置 Emby 规则自动兜底）。填写后线路不会写入 GitHub，也不会保存到浏览器本地存储；只有生成远程订阅时才会随配置保存到你的私有 KV。</p>
           <label for="emby-target">私有播放线路</label>
           <input id="emby-target" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 Emby 播放地址，例如 https://example.com:443">
           <label class="show-row"><input id="show-emby-target" type="checkbox">显示线路</label>
@@ -425,16 +464,17 @@
           <label for="plex-origin-ip">Plex 源 IP</label>
           <input id="plex-origin-ip" type="password" autocomplete="off" spellcheck="false" placeholder="例如 1.2.3.4">
           <label class="show-row"><input id="show-plex-origin-ip" type="checkbox">显示源 IP</label>
-          <div class="group-title">可选来源 · 客户端内手动切换</div>
+          <div class="group-title">来源 · 启用 Emby 时必选</div>
           <div class="option-grid source-grid">
             <label class="check-item"><input class="emby-source" data-source="airport" type="checkbox">机场</label>
             <label class="check-item"><input class="emby-source" data-source="self" type="checkbox">自建</label>
             <label class="check-item"><input class="emby-source" data-source="backup" type="checkbox">备用</label>
           </div>
+          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
           <label class="show-row"><input id="auto-emby" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="fallback-emby" type="checkbox">故障自动切换（fallback）</label>
           <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-          <div class="group-title">地区 · 可多选</div>
+          <div class="group-title">地区 · 启用 Emby 时必选（可多选）</div>
           <div class="inline-actions">
             <button id="emby-select-all-regions" type="button" class="secondary mini">全选</button>
             <button id="emby-clear-regions" type="button" class="secondary mini">清空</button>
@@ -449,7 +489,10 @@
         </div>
 
         <div class="subscription-box">
-          <h3>私有订阅</h3>
+          <div class="card-head">
+            <h3>私有订阅</h3>
+            <span class="tag tag-optional">可选 · 仅跨设备/自动更新需要</span>
+          </div>
           <p class="hint">需要跨设备或在 Mihomo / Clash 客户端中自动更新时再生成。上游地址和策略选择会提交到 Primus 配置后端并保存到 KV。</p>
           <div class="actions">
             <button id="create-subscription" class="primary">生成订阅链接</button>
@@ -470,7 +513,10 @@
         </div>
 
         <div class="subcard">
-          <h3>节点来源</h3>
+          <div class="card-head">
+            <h3>节点来源</h3>
+            <span class="tag tag-required">必选 · 至少 1 项</span>
+          </div>
           <div class="option-grid source-grid">
             <label class="check-item"><input id="loon-enable-airport" class="loon-enabled-source" data-source="airport" type="checkbox">机场</label>
             <label class="check-item"><input id="loon-enable-self" class="loon-enabled-source" data-source="self" type="checkbox">自建</label>
@@ -479,25 +525,33 @@
         </div>
 
         <div class="subcard">
-          <h3>🛟 备用节点</h3>
+          <div class="card-head">
+            <h3>🛟 备用节点</h3>
+            <span class="tag tag-optional">可选 · 启用备用时生效</span>
+          </div>
           <p class="hint">仅在启用「备用」来源时生成该策略组。</p>
+          <div class="group-title">节点切换策略 · 可选（默认手动）</div>
           <label class="show-row"><input id="loon-auto-backup" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="loon-fallback-backup" type="checkbox">故障自动切换（fallback）</label>
           <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
         </div>
 
         <div class="subcard">
-          <h3>🚀 日用节点</h3>
-          <div class="group-title">来源</div>
+          <div class="card-head">
+            <h3>🚀 日用节点</h3>
+            <span class="tag tag-required">必选</span>
+          </div>
+          <div class="group-title">来源 · 至少选 1 项</div>
           <div class="option-grid source-grid">
             <label class="check-item"><input class="loon-daily-source" data-source="airport" type="checkbox">机场</label>
             <label class="check-item"><input class="loon-daily-source" data-source="self" type="checkbox">自建</label>
             <label class="check-item"><input class="loon-daily-source" data-source="backup" type="checkbox">备用</label>
           </div>
+          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
           <label class="show-row"><input id="loon-auto-daily" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="loon-fallback-daily" type="checkbox">故障自动切换（fallback）</label>
           <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-          <div class="group-title">地区 · 可多选</div>
+          <div class="group-title">地区 · 必选（可多选）</div>
           <div class="inline-actions">
             <button id="loon-select-all-regions" type="button" class="secondary mini">全选</button>
             <button id="loon-clear-regions" type="button" class="secondary mini">清空</button>
@@ -506,23 +560,30 @@
         </div>
 
         <div class="subcard">
-          <h3>🤖 AI</h3>
+          <div class="card-head">
+            <h3>🤖 AI</h3>
+            <span class="tag tag-required">必选</span>
+          </div>
           <div class="group-title">地区</div>
           <div class="fixed"><span class="region-flag" data-code="US" data-emoji="🇺🇸">🇺🇸</span><span>美国 · 固定</span></div>
-          <div class="group-title">来源</div>
+          <div class="group-title">来源 · 至少选 1 项</div>
           <div class="option-grid source-grid">
             <label class="check-item"><input class="loon-ai-source" data-source="airport" type="checkbox">机场</label>
             <label class="check-item"><input class="loon-ai-source" data-source="self" type="checkbox">自建</label>
             <label class="check-item"><input class="loon-ai-source" data-source="backup" type="checkbox">备用</label>
           </div>
+          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
           <label class="show-row"><input id="loon-auto-ai" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="loon-fallback-ai" type="checkbox">故障自动切换（fallback）</label>
           <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
         </div>
 
         <div class="subcard">
-          <h3>📺 Emby</h3>
-          <p class="hint">填写后启用独立 Emby 分流。线路不会写入 GitHub，也不会保存到浏览器本地存储；生成 Loon 私有配置链接时才会保存到你的私有 KV。</p>
+          <div class="card-head">
+            <h3>📺 Emby</h3>
+            <span class="tag tag-optional">可选 · 不填则跳过</span>
+          </div>
+          <p class="hint">整张卡片均为可选；不填私有 Emby / Plex 线路时不生成独立 Emby 分组（内置 Emby 规则自动兜底）。填写后线路不会写入 GitHub，也不会保存到浏览器本地存储；生成 Loon 私有配置链接时才会保存到你的私有 KV。</p>
           <label for="loon-emby-target">私有播放线路</label>
           <input id="loon-emby-target" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 Emby 播放地址，例如 https://example.com:443">
           <label class="show-row"><input id="show-loon-emby-target" type="checkbox">显示线路</label>
@@ -533,16 +594,17 @@
           <label for="loon-plex-origin-ip">Plex 源 IP</label>
           <input id="loon-plex-origin-ip" type="password" autocomplete="off" spellcheck="false" placeholder="例如 1.2.3.4">
           <label class="show-row"><input id="show-loon-plex-origin-ip" type="checkbox">显示源 IP</label>
-          <div class="group-title">可选来源 · Loon 内手动切换</div>
+          <div class="group-title">来源 · 启用 Emby 时必选</div>
           <div class="option-grid source-grid">
             <label class="check-item"><input class="loon-emby-source" data-source="airport" type="checkbox">机场</label>
             <label class="check-item"><input class="loon-emby-source" data-source="self" type="checkbox">自建</label>
             <label class="check-item"><input class="loon-emby-source" data-source="backup" type="checkbox">备用</label>
           </div>
+          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
           <label class="show-row"><input id="loon-auto-emby" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="loon-fallback-emby" type="checkbox">故障自动切换（fallback）</label>
           <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-          <div class="group-title">地区 · 可多选</div>
+          <div class="group-title">地区 · 启用 Emby 时必选（可多选）</div>
           <div class="inline-actions">
             <button id="loon-emby-select-all-regions" type="button" class="secondary mini">全选</button>
             <button id="loon-emby-clear-regions" type="button" class="secondary mini">清空</button>
@@ -551,7 +613,10 @@
         </div>
 
         <div class="subcard">
-          <h3>🏢 办公分流 · 公司 Wi-Fi（可选）</h3>
+          <div class="card-head">
+            <h3>🏢 办公分流 · 公司 Wi-Fi</h3>
+            <span class="tag tag-optional">可选 · 留空保持手动</span>
+          </div>
           <p class="hint">填写公司 Wi-Fi 名称（SSID）后，Loon 的「办公分流」会自动切换为 <code>ssid</code> 策略组：连上公司 Wi-Fi 自动走代理，蜂窝流量与其他 Wi-Fi 自动直连；留空保持手动选择。多个 Wi-Fi 用英文逗号或换行分隔，不会写入 GitHub 或浏览器本地存储（iOS 需授予 Loon 定位权限以读取 SSID）。</p>
           <label for="loon-office-ssids">公司 Wi-Fi 名称（SSID）</label>
           <input id="loon-office-ssids" type="password" autocomplete="off" spellcheck="false" placeholder="可选，例如 Company-5G, Company-2.4G">
@@ -565,7 +630,10 @@
         </div>
 
         <div class="subscription-box">
-          <h3>Loon 导入</h3>
+          <div class="card-head">
+            <h3>Loon 导入</h3>
+            <span class="tag tag-optional">可选 · 也可直接下载本地配置</span>
+          </div>
           <div class="actions">
             <button id="import-loon" class="primary" disabled>一键导入 Loon 配置</button>
           </div>
