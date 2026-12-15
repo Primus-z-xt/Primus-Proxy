@@ -29,7 +29,7 @@ try{
   const env={MIHOMO_KV:{get:async()=>JSON.stringify(record)}};
   const res=await worker.fetch(new Request('https://example.com/mihomo/test'),env);assert.equal(res.status,200);
   const yaml=await res.text();
-  const providerPart=yaml.split(/^proxy-providers:/m)[1].split(/^rule-providers:/m)[0];
+  const providerPart=yaml.split(/^proxy-providers:/m)[1].split(/^dns:/m)[0];
   const count=(providerPart.match(/    type: http/g)||[]).length;
   assert.equal((providerPart.match(/support-x25519mlkem768/g)||[]).length,count,'every provider including legacy must carry compatibility');
   if(!record.self_url)assert.match(providerPart,/additional-prefix: "🛟 "/,'modern backup prefix retained');

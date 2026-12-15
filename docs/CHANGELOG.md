@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 · 全量切换 MetaCubeX 日更规则集并新增 Telegram 策略组（Mihomo v22 / Loon v38）
+
+- **全量迁移至 MetaCubeX 日更开源规则集**：
+  - Mihomo `template.yaml` 移除 `kelee.one` / `rule.kelee.one` 外部 `rule-providers`，改为原生内置 `GEOSITE`（`category-ai-!cn`、`telegram`、`douyin`、`xiaohongshu`、`ookla-speedtest`）与 `GEOIP,telegram,📲 Telegram,no-resolve`，`geox-url.asn` 同步切换至 MetaCubeX `GeoLite2-ASN.mmdb`。
+  - Loon `template.lcf` 与静态快照 `Primus-Loon.lcf` 全量切换至 MetaCubeX `country.mmdb` / `GeoLite2-ASN.mmdb` 与 `geosite/classical/*.list`（含 `category-ai-!cn`、`telegram`、`xiaohongshu`、`douyin`、`ookla-speedtest`、`apple-cn`、`apple`、`microsoft@cn`、`private`、`cn`），并在 `[Rule]` 显式放置带 `no-resolve` 的 Telegram IPv4/IPv6 CIDR、LAN CIDR 及 `GEOIP,CN,DIRECT,no-resolve`，杜绝远程 IP 列表触发本地 DNS 解析。
+- **新增独立 Telegram 策略组**：Mihomo（`📲 Telegram`）与 Loon（`Telegram`）均可独立在日用节点（`🚀 日用节点` / `主力节点`）与备用节点（`🛟 备用节点` / `备用节点`，仅启用备用来源时显示）之间手动切换。
+- **版本与部署**：升级 Mihomo 至 v22、Loon 至 v38，更新 `cloudflare/primus-config.js`（`X-Primus-Worker-Revision: 2026-12-metacubex-telegram`）与 Builder、回归测试；合并 `main` 前需先部署新版 Cloudflare Worker。
+
 ## 2026-12-15 · Loon 插件调整：新增 Siri 大模型、移除 Kelee 节点检测工具（Loon v37）
 
 - Loon 模板与默认静态快照 `[Plugin]` 新增 `Siri 大模型` 插件（`https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/siri-llm/Siri.LLM.lpx`）。

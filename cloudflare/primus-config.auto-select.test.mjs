@@ -78,7 +78,7 @@ assert.match(groupBlock(partial, '🤖 AI'), /^    type: select$/m);
 assert.match(groupBlock(partial, '🛟 备用节点'), /^    type: select$/m);
 
 // 4) 非节点组永远保持 select（切板类组不能被自动测速）
-for (const name of ['🌐 全球代理策略', '🏢 办公分流', '🍎 Apple']) {
+for (const name of ['🌐 全球代理策略', '📲 Telegram', '🏢 办公分流', '🍎 Apple']) {
   assert.match(groupBlock(all, name), /^    type: select$/m, `${name} must stay select`);
 }
 
@@ -150,7 +150,7 @@ assert.ok(loonGroupLine(loonPartial, 'AI').includes(' = url-test,'));
 assert.ok(loonGroupLine(loonPartial, '主力节点').includes(' = select,'));
 assert.ok(loonGroupLine(loonPartial, '备用节点').includes(' = select,'));
 
-for (const name of ['全球代理策略', '办公分流', 'Apple']) {
+for (const name of ['全球代理策略', 'Telegram', '办公分流', 'Apple']) {
   assert.ok(loonGroupLine(loonAuto, name).includes(' = select,'), name + ' must stay select');
 }
 
@@ -263,7 +263,7 @@ function section(text, name) {
 for (const name of ['Remote Filter', 'Proxy Group']) {
   assert.equal(section(snapshot, name), section(defaultLoon, name), 'static snapshot differs from Worker for ' + name);
 }
-assert.match(snapshot, /^# 版本：v37$/m);
+assert.match(snapshot, /^# 版本：v38$/m);
 assert.doesNotMatch(section(snapshot, 'Remote Filter'), /机场 ·/);
 assert.doesNotMatch(section(snapshot, 'Proxy Group'), /Emby =/);
 for (const kw of ['DOMAIN-KEYWORD,ufvvlvbs,全球代理策略', 'DOMAIN-KEYWORD,023168,全球代理策略']) {
