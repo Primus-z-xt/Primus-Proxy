@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 · Loon 插件调整：新增 Siri 大模型、移除 Kelee 节点检测工具（Loon v37）
+
+- Loon 模板与默认静态快照 `[Plugin]` 新增 `Siri 大模型` 插件（`https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/siri-llm/Siri.LLM.lpx`）。
+- 移除 Kelee 的节点检测工具插件（`Node_detection_tool.lpx`，主页 `https://hub.kelee.one`），保留另一款节点检测工具插件（`nodecheck.lpx`）。
+- 仅升级 Loon 至 v37（Mihomo 保持 v21 不变）；Worker 实时拉取 `main` 模板与版本清单，无需重新部署 Cloudflare Worker。
+
 ## 2026-12-14 · Loon 支持可选公司 Wi-Fi 自动办公分流（Loon v36）
 
 - Loon 生成器与 Worker 新增可选私有字段 `office_ssids`（「公司 Wi-Fi 名称（SSID）」），支持逗号或换行分隔多名称；填写后将 `办公分流` 自动生成为 `ssid` 策略组（`default = DIRECT, cellular = DIRECT, "<SSID>" = 全球代理策略`），留空仍为 `select` 手动选择。
