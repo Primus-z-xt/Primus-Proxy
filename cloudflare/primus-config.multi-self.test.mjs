@@ -183,7 +183,7 @@ try {
 
   const selfGet = await worker.fetch(new Request(selfPostData.subscription_url), env);
   assert.equal(selfGet.status, 200);
-  assert.equal(selfGet.headers.get('X-Primus-Worker-Revision'), '2026-12-dual-core-compat');
+  assert.equal(selfGet.headers.get('X-Primus-Worker-Revision'), '2026-12-dual-core-compat-2');
   assert.equal(selfGet.headers.get('X-Primus-Self-Upstreams'), '2/2');
   const decoded = Buffer.from(await selfGet.text(), 'base64').toString('utf8').split('\n');
   assert.deepEqual(decoded, [...bwhNodes, ...dmitNodes]);
@@ -246,8 +246,10 @@ try {
   assert.equal(JSON.stringify(localOverride('🛟 ', false)), JSON.stringify(['    override:', '      additional-prefix: "🛟 "']));
 
   const flclashHeaders = { 'User-Agent': 'FlClash/v0.9.6 clash-verge/v1.6.6 Platform/windows' };
+  const flclashActualHeaders = { 'User-Agent': 'clash/v0.9.6 clash-verge Platform/windows' };
   const concordHeaders = { 'User-Agent': 'Concord/0.1.0' };
   const mihomoHeaders = { 'User-Agent': 'Mihomo/1.19.32' };
+  const clashVergeRevHeaders = { 'User-Agent': 'clash-verge/v2.2.3' };
 
   const flRes = await worker.fetch(new Request(multiJson.subscription_url, { headers: flclashHeaders }), env);
   assert.equal(flRes.status, 200);
@@ -270,6 +272,18 @@ try {
   assert.equal(ccRes.status, 200);
   assert.equal(ccRes.headers.get('X-Primus-Core-Mode'), 'concord');
   assert.ok(!(await ccRes.text()).includes('override-expr:'));
+
+  const flActualRes = await worker.fetch(new Request(multiJson.subscription_url, { headers: flclashActualHeaders }), env);
+  assert.equal(flActualRes.status, 200);
+  assert.equal(flActualRes.headers.get('X-Primus-Core-Mode'), 'concord');
+  assert.ok(!(await flActualRes.text()).includes('override-expr:'));
+
+  for (const mhHeaders of [mihomoHeaders, clashVergeRevHeaders]) {
+    const mhRes = await worker.fetch(new Request(multiJson.subscription_url, { headers: mhHeaders }), env);
+    assert.equal(mhRes.status, 200);
+    assert.equal(mhRes.headers.get('X-Primus-Core-Mode'), 'mihomo');
+    assert.ok((await mhRes.text()).includes('override-expr:'));
+  }
 
   const queryConcordRes = await worker.fetch(new Request(`${multiJson.subscription_url}?core=concord`, { headers: mihomoHeaders }), env);
   assert.equal(queryConcordRes.headers.get('X-Primus-Core-Mode'), 'concord');

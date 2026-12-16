@@ -3,7 +3,7 @@
 // Mihomo remains backward compatible with legacy KV records created by v1/v2.
 // Deployment marker: verify this header on private config responses after upload.
 // Upstream credentials remain in KV; S-UI Mihomo URLs must request format=clash.
-const WORKER_REVISION = "2026-12-dual-core-compat";
+const WORKER_REVISION = "2026-12-dual-core-compat-2";
 
 const MIHOMO_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/mihomo/template.yaml";
 const LOON_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/loon/template.lcf";
@@ -316,7 +316,9 @@ function resolveCoreMode(config, request) {
   }
 
   const ua = request?.headers?.get("User-Agent") || "";
-  return /(?:flclash|concord)/i.test(ua) ? "concord" : "mihomo";
+  return (/(?:flclash|concord)/i.test(ua) || /^clash\/v?\d+\.\d+(?:\.\d+)*\s+clash-verge\b.*\bPlatform\//i.test(ua))
+    ? "concord"
+    : "mihomo";
 }
 
 function normalizeNewPayload(body) {
