@@ -7,7 +7,7 @@
 1. 明确用户本次目标与授权范围，核对目标分支、当前提交和工作区已有改动，保留与任务无关的修改。
 2. 默认以 GitHub `main` 作为生产代码参考；用户指定其他分支时使用指定分支。先确认本地副本是否与目标分支一致。
 3. 阅读与任务相关的实际代码、模板、`VERSION.json` 和发布流程，理解当前生成路径后再修改。
-4. 按需查阅 [维护与架构说明](docs/PRODUCTION_BASELINE.md)、[3x-ui REALITY 部署 SOP](docs/deployment/Primus-VPS-3XUI-REALITY-SOP.md)、[历史 S-UI SOP](docs/deployment/Primus-VPS-SUI-SOP.md) 和 [变更记录](docs/CHANGELOG.md)。
+4. 按需查阅 [维护与架构说明](docs/PRODUCTION_BASELINE.md)、[全栈多机 3x-ui 部署 SOP](docs/deployment/Primus-VPS-3XUI-Full-SOP.md)、[3x-ui REALITY 部署 SOP](docs/deployment/Primus-VPS-3XUI-REALITY-SOP.md)、[历史 S-UI SOP](docs/deployment/Primus-VPS-SUI-SOP.md) 和 [变更记录](docs/CHANGELOG.md)。
 
 README、历史聊天、项目附件和 SOP 都不能替代源码检查。文档与实现冲突时，核实差异并修正说明，不得直接用历史方案覆盖当前代码。仓库代码、文档描述和线上实际部署状态需要分别确认。
 

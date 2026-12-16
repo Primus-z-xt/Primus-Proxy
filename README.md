@@ -25,4 +25,4 @@
 ## 隐私与文档
 
 - **隐私边界**：本地生成不上传任何链接与私有信息；生成的远程订阅 / Loon 私有链接等同密钥请勿公开分享；Emby / Plex 与公司 Wi-Fi SSID 均不写入 GitHub 或浏览器 `localStorage`。
-- **延伸阅读**：[维护与架构](./docs/PRODUCTION_BASELINE.md) · [3x-ui REALITY 部署](./docs/deployment/Primus-VPS-3XUI-REALITY-SOP.md) · [变更记录](./docs/CHANGELOG.md) · [配置版本](./VERSION.json) · [Agent 指引](./AGENTS.md)
+- **延伸阅读**：[维护与架构](./docs/PRODUCTION_BASELINE.md) · [全栈部署 SOP](./docs/deployment/Primus-VPS-3XUI-Full-SOP.md) · [3x-ui REALITY 部署](./docs/deployment/Primus-VPS-3XUI-REALITY-SOP.md) · [变更记录](./docs/CHANGELOG.md) · [配置版本](./VERSION.json) · [Agent 指引](./AGENTS.md)

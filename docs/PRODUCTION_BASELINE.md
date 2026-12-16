@@ -1,6 +1,6 @@
 # Primus Proxy 维护与架构
 
-默认参考 GitHub `main` 的实际实现；线上状态另查部署。开始修改前读 [AGENTS.md](../AGENTS.md)，使用方法见 [README](../README.md)，VPS 安装、升级和排障见 [部署 SOP](deployment/Primus-VPS-SUI-SOP.md)。旧聊天和附件只作历史参考。
+默认参考 GitHub `main` 的实际实现；线上状态另查部署。开始修改前读 [AGENTS.md](../AGENTS.md)，使用方法见 [README](../README.md)，多机部署与运维验收见 [全栈多机 3x-ui SOP](deployment/Primus-VPS-3XUI-Full-SOP.md)（历史参考：[REALITY SOP](deployment/Primus-VPS-3XUI-REALITY-SOP.md)、[S-UI SOP](deployment/Primus-VPS-SUI-SOP.md)）。旧聊天和附件只作历史参考。
 
 ## 文件与发布对象
 
