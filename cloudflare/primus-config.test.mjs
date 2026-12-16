@@ -29,7 +29,7 @@ try {
   records.set('mihomo:modern', JSON.stringify(modern));
   const response = await get('/mihomo/modern');
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('X-Primus-Worker-Revision'), '2026-12-multi-self-sub');
+  assert.equal(response.headers.get('X-Primus-Worker-Revision'), '2026-12-dual-core-compat');
   const yaml = await response.text();
   for (const value of ['format=clash', '机场:', '自建:', '备用:', '🌐 全球代理策略', '📺 Emby', 'DOMAIN,plex.example.com,📺 Emby', '"plex.example.com": "192.0.2.10"']) assert.ok(yaml.includes(value), value);
   for (const dnsSetting of ['respect-rules: true', 'direct-nameserver:', 'nameserver-policy:', 'https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'proxy-server-nameserver:']) assert.ok(yaml.includes(dnsSetting), dnsSetting);
@@ -76,7 +76,7 @@ try {
   records.set('loon:existing', JSON.stringify(loon));
   const loonResponse = await get('/loon/existing/Primus-Loon.lcf');
   assert.equal(loonResponse.status, 200);
-  assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-multi-self-sub');
+  assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-dual-core-compat');
   const lcf = await loonResponse.text();
   // Loon 逐字快照：2026-12-15 已核对 v38 全量 MetaCubeX 规则集 + 独立 Telegram 分组输出。
   // 仅规范化模板的两处说明性注释，确保其余 Loon 输出仍与已审阅快照逐字一致。

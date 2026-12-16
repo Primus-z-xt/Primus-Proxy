@@ -70,7 +70,8 @@
       emby_sources: config.emby.sources,
       emby_regions: config.emby.regions,
       fallback: config.fallback,
-      auto_select: config.auto_select
+      auto_select: config.auto_select,
+      core_mode: config.core_mode || "auto"
     }));
   };
 
@@ -110,7 +111,8 @@
       emby_sources: config.emby.sources,
       emby_regions: config.emby.regions,
       fallback: config.fallback,
-      auto_select: config.auto_select
+      auto_select: config.auto_select,
+      core_mode: config.core_mode || "auto"
     }));
   };
 

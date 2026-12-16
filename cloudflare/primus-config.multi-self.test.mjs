@@ -183,7 +183,7 @@ try {
 
   const selfGet = await worker.fetch(new Request(selfPostData.subscription_url), env);
   assert.equal(selfGet.status, 200);
-  assert.equal(selfGet.headers.get('X-Primus-Worker-Revision'), '2026-12-multi-self-sub');
+  assert.equal(selfGet.headers.get('X-Primus-Worker-Revision'), '2026-12-dual-core-compat');
   assert.equal(selfGet.headers.get('X-Primus-Self-Upstreams'), '2/2');
   const decoded = Buffer.from(await selfGet.text(), 'base64').toString('utf8').split('\n');
   assert.deepEqual(decoded, [...bwhNodes, ...dmitNodes]);
@@ -226,10 +226,106 @@ try {
   // 5) Builder HTML/JS invariants: no default checked inputs, and URLs never saved to localStorage
   assert.doesNotMatch(html, /<input[^>]*\bchecked\b[^>]*>/);
   assert.ok(html.includes('id="add-self-url"') && html.includes('id="create-loon-self-sub"'));
+  assert.ok(html.includes('id="mihomo-core-mode"'));
   const saveFn = app.slice(app.indexOf('  function saveSelections('), app.indexOf('  function restoreSelections('));
   assert.ok(!saveFn.includes('self-url') && !saveFn.includes('.urls'));
 
-  console.log('PASS: multi-self Mihomo providers/groups, /api/self aggregation, UTF-8 Base64, partial failure, validation, and UI privacy invariants');
+  // 6) Dual-core compatibility: Concord (FlClash v0.9.6+) vs Mihomo (v1.19.29+)
+  const extractOverrideFn = src => {
+    const start = src.indexOf('function realityProviderOverrideLines(');
+    const end = src.indexOf('\n}', start) + 2;
+    return vm.runInNewContext('(' + src.slice(start, end) + ')');
+  };
+  const localOverride = extractOverrideFn(app);
+  const remoteOverride = extractOverrideFn(code);
+  for (const prefix of ['', '🛟 ']) {
+    assert.equal(JSON.stringify(localOverride(prefix, true)), JSON.stringify(remoteOverride(prefix, true)));
+    assert.equal(JSON.stringify(localOverride(prefix, false)), JSON.stringify(remoteOverride(prefix, false)));
+  }
+  assert.equal(JSON.stringify(localOverride('', false)), JSON.stringify([]));
+  assert.equal(JSON.stringify(localOverride('🛟 ', false)), JSON.stringify(['    override:', '      additional-prefix: "🛟 "']));
+
+  const flclashHeaders = { 'User-Agent': 'FlClash/v0.9.6 clash-verge/v1.6.6 Platform/windows' };
+  const concordHeaders = { 'User-Agent': 'Concord/0.1.0' };
+  const mihomoHeaders = { 'User-Agent': 'Mihomo/1.19.32' };
+
+  const flRes = await worker.fetch(new Request(multiJson.subscription_url, { headers: flclashHeaders }), env);
+  assert.equal(flRes.status, 200);
+  assert.equal(flRes.headers.get('X-Primus-Core-Mode'), 'concord');
+  assert.equal(flRes.headers.get('Vary'), 'User-Agent');
+  const flYaml = await flRes.text();
+  assert.ok(!flYaml.includes('override-expr:'));
+  assert.ok(!flYaml.includes('support-x25519mlkem768'));
+  assert.ok(!flYaml.includes('override:'), 'providers without backup prefix omit empty override block in concord mode');
+
+  records.set('mihomo:backupcompat', JSON.stringify({
+    ...multiSelfCfg,
+    sources: { ...multiSelfCfg.sources, backup: { enabled: true, url: 'https://backup.example.com/sub' } },
+  }));
+  const flBackupYaml = await (await worker.fetch(new Request('https://example.com/mihomo/backupcompat', { headers: flclashHeaders }), env)).text();
+  assert.ok(flBackupYaml.includes('additional-prefix: "🛟 "'));
+  assert.ok(!flBackupYaml.includes('override-expr:'));
+
+  const ccRes = await worker.fetch(new Request(multiJson.subscription_url, { headers: concordHeaders }), env);
+  assert.equal(ccRes.status, 200);
+  assert.equal(ccRes.headers.get('X-Primus-Core-Mode'), 'concord');
+  assert.ok(!(await ccRes.text()).includes('override-expr:'));
+
+  const queryConcordRes = await worker.fetch(new Request(`${multiJson.subscription_url}?core=concord`, { headers: mihomoHeaders }), env);
+  assert.equal(queryConcordRes.headers.get('X-Primus-Core-Mode'), 'concord');
+  assert.ok(!(await queryConcordRes.text()).includes('override-expr:'));
+
+  const queryMihomoRes = await worker.fetch(new Request(`${multiJson.subscription_url}?core=mihomo`, { headers: flclashHeaders }), env);
+  assert.equal(queryMihomoRes.headers.get('X-Primus-Core-Mode'), 'mihomo');
+  assert.ok((await queryMihomoRes.text()).includes('override-expr:'));
+
+  // Explicit core_mode in POST /api/mihomo + validation
+  const explicitConcordPost = await worker.fetch(new Request('https://example.com/api/mihomo', {
+    method: 'POST',
+    body: JSON.stringify({ ...multiSelfCfg, core_mode: 'concord' }),
+  }), env);
+  assert.equal(explicitConcordPost.status, 200);
+  const explicitConcordUrl = (await explicitConcordPost.json()).subscription_url;
+  const ecDefault = await worker.fetch(new Request(explicitConcordUrl, { headers: mihomoHeaders }), env);
+  assert.equal(ecDefault.headers.get('X-Primus-Core-Mode'), 'concord');
+  assert.ok(!(await ecDefault.text()).includes('override-expr:'));
+  const ecOverride = await worker.fetch(new Request(`${explicitConcordUrl}?core=mihomo`, { headers: mihomoHeaders }), env);
+  assert.equal(ecOverride.headers.get('X-Primus-Core-Mode'), 'mihomo');
+  assert.ok((await ecOverride.text()).includes('override-expr:'));
+
+  const explicitMihomoPost = await worker.fetch(new Request('https://example.com/api/mihomo', {
+    method: 'POST',
+    body: JSON.stringify({ ...multiSelfCfg, core_mode: 'mihomo' }),
+  }), env);
+  assert.equal(explicitMihomoPost.status, 200);
+  const explicitMihomoUrl = (await explicitMihomoPost.json()).subscription_url;
+  const emFlClash = await worker.fetch(new Request(explicitMihomoUrl, { headers: flclashHeaders }), env);
+  assert.equal(emFlClash.headers.get('X-Primus-Core-Mode'), 'mihomo');
+  assert.ok((await emFlClash.text()).includes('override-expr:'));
+  const emOverride = await worker.fetch(new Request(`${explicitMihomoUrl}?core=concord`, { headers: mihomoHeaders }), env);
+  assert.equal(emOverride.headers.get('X-Primus-Core-Mode'), 'concord');
+  assert.ok(!(await emOverride.text()).includes('override-expr:'));
+
+  const badCorePost = await worker.fetch(new Request('https://example.com/api/mihomo', {
+    method: 'POST',
+    body: JSON.stringify({ ...multiSelfCfg, core_mode: 'bogus' }),
+  }), env);
+  assert.equal(badCorePost.status, 400);
+
+  // Legacy KV record compatibility under FlClash UA
+  records.set('mihomo:legacycompat', JSON.stringify({
+    self_url: 'https://example.com/self?format=clash',
+    airport_a_url: 'https://example.com/airport',
+    backup_url: 'https://example.com/backup',
+  }));
+  const legacyFlRes = await worker.fetch(new Request('https://example.com/mihomo/legacycompat', { headers: flclashHeaders }), env);
+  assert.equal(legacyFlRes.status, 200);
+  assert.equal(legacyFlRes.headers.get('X-Primus-Core-Mode'), 'concord');
+  const legacyFlYaml = await legacyFlRes.text();
+  assert.ok(!legacyFlYaml.includes('override-expr:'));
+  assert.ok(!legacyFlYaml.includes('override:'));
+
+  console.log('PASS: multi-self Mihomo providers/groups, /api/self aggregation, UTF-8 Base64, partial failure, validation, dual-core compatibility, and UI privacy invariants');
 } finally {
   globalThis.fetch = realFetch;
 }

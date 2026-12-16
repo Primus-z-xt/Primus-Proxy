@@ -135,19 +135,19 @@
       border: 1px solid var(--line);
     }
     label { display: block; font-weight: 650; margin: 12px 0 6px; }
-    input, textarea {
+    input, select, textarea {
       width: 100%; border: 1px solid var(--line); color: var(--text);
       background: rgba(255,255,255,.86);
       outline: none;
       transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
     }
-    input { padding: 11px 13px; border-radius: 11px; }
-    input:focus, textarea:focus {
+    input, select { padding: 11px 13px; border-radius: 11px; }
+    input:focus, select:focus, textarea:focus {
       border-color: rgba(105,87,245,.55);
       box-shadow: 0 0 0 4px var(--accent-soft);
       background: var(--surface-strong);
     }
-    input:disabled { opacity: .46; }
+    input:disabled, select:disabled { opacity: .46; }
     textarea {
       min-height: 390px; padding: 15px; border-radius: 16px;
       font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -496,6 +496,20 @@
             <button id="emby-clear-regions" type="button" class="secondary mini">清空</button>
           </div>
           <div id="emby-region-options"></div>
+        </div>
+
+        <div class="subcard">
+          <div class="card-head">
+            <h3>内核兼容模式</h3>
+            <span class="tag tag-optional">可选 · 默认自动适配</span>
+          </div>
+          <label for="mihomo-core-mode">目标内核</label>
+          <select id="mihomo-core-mode">
+            <option value="auto">自动兼容（远程自动识别 FlClash Concord / Mihomo；本地按 Mihomo 生成）</option>
+            <option value="concord">FlClash 新内核 (Concord) / 通用兼容（不含 override-expr）</option>
+            <option value="mihomo">原生 Mihomo 内核 (v1.19.29+，强制含 override-expr)</option>
+          </select>
+          <p class="hint">同一条远程订阅默认根据客户端 User-Agent 自动适配；也可在订阅链接末尾手动附加 <code>?core=concord</code> 或 <code>?core=mihomo</code> 强制指定。</p>
         </div>
 
         <div class="actions">

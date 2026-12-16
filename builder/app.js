@@ -425,6 +425,14 @@
     }
   }
 
+  function normalizeCoreMode(value) {
+    const mode = String(value ?? "").trim().toLowerCase();
+    if (!mode || mode === "auto") return "auto";
+    if (mode === "mihomo") return "mihomo";
+    if (mode === "concord" || mode === "compat" || mode === "flclash") return "concord";
+    return "auto";
+  }
+
   function getConfigFromUi() {
     const sources = {};
     for (const key of SOURCE_ORDER) {
@@ -450,9 +458,11 @@
       document.getElementById("plex-origin-ip").value
     );
     const embySources = selectedValues(".emby-source", "source").filter(key => sources[key].enabled);
+    const coreMode = normalizeCoreMode(document.getElementById("mihomo-core-mode")?.value);
     return {
       version: 3,
       profile_name: getProfileName(),
+      ...(coreMode !== "auto" ? { core_mode: coreMode } : {}),
       sources,
       daily_sources: selectedValues(".daily-source", "source").filter(key => sources[key].enabled),
       daily_regions: selectedValues(".daily-region", "region"),
@@ -509,7 +519,10 @@
     return `(?i)(${parts.join("|")})`;
   }
 
-function realityProviderOverrideLines(prefix = "") {
+function realityProviderOverrideLines(prefix = "", includeExpr = true) {
+  if (!includeExpr) {
+    return prefix ? ["    override:", `      additional-prefix: "${prefix}"`] : [];
+  }
   return [
     "    override:",
     ...(prefix ? [`      additional-prefix: "${prefix}"`] : []),
@@ -520,6 +533,7 @@ function realityProviderOverrideLines(prefix = "") {
 }
 
   function buildProviders(config) {
+    const includeOverrideExpr = config.core_mode !== "concord";
     const lines = [];
     for (const sourceKey of SOURCE_ORDER) {
       if (!config.sources[sourceKey].enabled) continue;
@@ -536,7 +550,7 @@ function realityProviderOverrideLines(prefix = "") {
           `    interval: 600`
         );
         if (sourceKey === "backup") lines.push(`    exclude-filter: '${BACKUP_EXCLUDE}'`);
-        lines.push(...realityProviderOverrideLines(sourceKey === "backup" ? "🛟 " : ""));
+        lines.push(...realityProviderOverrideLines(sourceKey === "backup" ? "🛟 " : "", includeOverrideExpr));
         lines.push("");
       }
     }
@@ -680,6 +694,7 @@ function realityProviderOverrideLines(prefix = "") {
     };
     safe.auto_select = config.auto_select;
     safe.fallback = config.fallback;
+    safe.core_mode = config.core_mode || "auto";
     localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
   }
 
@@ -700,6 +715,10 @@ function realityProviderOverrideLines(prefix = "") {
       const fallback = document.getElementById("fallback-" + key);
       if (fallback) fallback.checked = saved.fallback?.[key] === true;
       if (fallback?.checked && el) el.checked = false;
+    }
+    const coreModeEl = document.getElementById("mihomo-core-mode");
+    if (coreModeEl && typeof saved.core_mode === "string") {
+      coreModeEl.value = normalizeCoreMode(saved.core_mode);
     }
   }
 
@@ -1011,6 +1030,10 @@ function realityProviderOverrideLines(prefix = "") {
       if (fallback) fallback.checked = saved.fallback?.[key] === true;
       if (fallback?.checked && el) el.checked = false;
     }
+    const coreModeEl = document.getElementById("mihomo-core-mode");
+    if (coreModeEl && typeof saved.core_mode === "string") {
+      coreModeEl.value = normalizeCoreMode(saved.core_mode);
+    }
   }
 
   function invalidateLoonGeneration(message = "") {
@@ -1185,6 +1208,13 @@ function realityProviderOverrideLines(prefix = "") {
   }
   bindGroupModeSwitches();
   bindGroupModeSwitches("loon-");
+  document.getElementById("mihomo-core-mode")?.addEventListener("change", () => {
+    currentSubscriptionUrl = "";
+    subscriptionUrlInput.value = "";
+    copySubscriptionButton.disabled = true;
+    importClashButton.disabled = true;
+    window.saveSelections();
+  });
 
   document.querySelectorAll(".loon-enabled-source").forEach(el => el.addEventListener("change", () => syncLoonSourceUi(true)));
   document.querySelectorAll(".loon-daily-source,.loon-daily-region,.loon-ai-source,.loon-emby-source").forEach(el => el.addEventListener("change", () => {

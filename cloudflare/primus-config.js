@@ -3,7 +3,7 @@
 // Mihomo remains backward compatible with legacy KV records created by v1/v2.
 // Deployment marker: verify this header on private config responses after upload.
 // Upstream credentials remain in KV; S-UI Mihomo URLs must request format=clash.
-const WORKER_REVISION = "2026-12-multi-self-sub";
+const WORKER_REVISION = "2026-12-dual-core-compat";
 
 const MIHOMO_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/mihomo/template.yaml";
 const LOON_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/loon/template.lcf";
@@ -293,6 +293,32 @@ function sourceProviderNames(config, sourceKey) {
   return urls.map((_, index) => `${label}-${index + 1}`);
 }
 
+function normalizeCoreMode(value) {
+  const mode = String(value ?? "").trim().toLowerCase();
+  if (!mode || mode === "auto") return "auto";
+  if (mode === "mihomo") return "mihomo";
+  if (mode === "concord" || mode === "compat" || mode === "flclash") return "concord";
+  throw new Error("不支持的内核兼容模式");
+}
+
+function resolveCoreMode(config, request) {
+  let queryCore = "";
+  try {
+    queryCore = new URL(request?.url || "https://config.primusz.top/").searchParams.get("core") || "";
+  } catch (_) {}
+  const q = queryCore.trim().toLowerCase();
+  if (q === "concord" || q === "compat" || q === "flclash") return "concord";
+  if (q === "mihomo") return "mihomo";
+
+  if (q !== "auto") {
+    if (config?.core_mode === "concord") return "concord";
+    if (config?.core_mode === "mihomo") return "mihomo";
+  }
+
+  const ua = request?.headers?.get("User-Agent") || "";
+  return /(?:flclash|concord)/i.test(ua) ? "concord" : "mihomo";
+}
+
 function normalizeNewPayload(body) {
   const sources = {};
   for (const key of SOURCE_ORDER) {
@@ -330,7 +356,19 @@ function normalizeNewPayload(body) {
   if (!aiSources.length) throw new Error("AI 至少选择一个已启用来源");
 
   const emby = normalizeEmby(body?.emby, enabledKeys);
-  return { version: 3, profile_name: normalizeProfileName(body?.profile_name), sources, daily_sources: dailySources, daily_regions: dailyRegions, ai_sources: aiSources, auto_select: autoSelect, fallback, emby };
+  const coreMode = normalizeCoreMode(body?.core_mode);
+  return {
+    version: 3,
+    profile_name: normalizeProfileName(body?.profile_name),
+    ...(coreMode !== "auto" ? { core_mode: coreMode } : {}),
+    sources,
+    daily_sources: dailySources,
+    daily_regions: dailyRegions,
+    ai_sources: aiSources,
+    auto_select: autoSelect,
+    fallback,
+    emby
+  };
 }
 
 function normalizeLegacy(record) {
@@ -367,7 +405,7 @@ function providerName(sourceKey, regionCode) {
   return `${SOURCE_META[sourceKey].label} · ${REGIONS[regionCode].label}`;
 }
 
-function buildProvidersLegacy(config) {
+function buildProvidersLegacy(config, { includeOverrideExpr = true } = {}) {
   const needed = new Map();
   for (const sourceKey of config.daily_sources) {
     // Legacy v1 behavior was: 自建全部 + 机场新加坡.
@@ -386,7 +424,7 @@ function buildProvidersLegacy(config) {
       `    url: "${yamlEscape(config.sources.self.url)}"`,
       `    path: ${providerCachePath("self", "all", config.sources.self.url)}`,
       `    interval: 600`,
-      ...realityProviderOverrideLines(),
+      ...realityProviderOverrideLines("", includeOverrideExpr),
       ``
     );
   }
@@ -394,7 +432,7 @@ function buildProvidersLegacy(config) {
   for (const sourceKey of SOURCE_ORDER) {
     if (!config.sources[sourceKey]?.enabled) continue;
     if (sourceKey === "backup") {
-      lines.push(`  备用:`, `    type: http`, `    url: "${yamlEscape(config.sources.backup.url)}"`, `    path: ${providerCachePath("backup", "all", config.sources.backup.url)}`, `    interval: 600`, `    exclude-filter: '${BACKUP_EXCLUDE}'`, ...realityProviderOverrideLines(), ``);
+      lines.push(`  备用:`, `    type: http`, `    url: "${yamlEscape(config.sources.backup.url)}"`, `    path: ${providerCachePath("backup", "all", config.sources.backup.url)}`, `    interval: 600`, `    exclude-filter: '${BACKUP_EXCLUDE}'`, ...realityProviderOverrideLines("", includeOverrideExpr), ``);
     }
     for (const regionCode of Object.keys(REGIONS)) {
       if (!needed.has(`${sourceKey}:${regionCode}`)) continue;
@@ -408,7 +446,7 @@ function buildProvidersLegacy(config) {
         `    filter: '${region.regex}'`
       );
       if (sourceKey === "backup") lines.push(`    exclude-filter: '${BACKUP_EXCLUDE}'`);
-      lines.push(...realityProviderOverrideLines());
+      lines.push(...realityProviderOverrideLines("", includeOverrideExpr));
       lines.push("");
     }
   }
@@ -479,7 +517,10 @@ function combinedRegionRegex(codes) {
   return `(?i)(${parts.join("|")})`;
 }
 
-function realityProviderOverrideLines(prefix = "") {
+function realityProviderOverrideLines(prefix = "", includeExpr = true) {
+  if (!includeExpr) {
+    return prefix ? ["    override:", `      additional-prefix: "${prefix}"`] : [];
+  }
   return [
     "    override:",
     ...(prefix ? [`      additional-prefix: "${prefix}"`] : []),
@@ -489,8 +530,8 @@ function realityProviderOverrideLines(prefix = "") {
   ];
 }
 
-function buildProviders(config) {
-  if (config._legacy) return buildProvidersLegacy(config);
+function buildProviders(config, { includeOverrideExpr = true } = {}) {
+  if (config._legacy) return buildProvidersLegacy(config, { includeOverrideExpr });
 
   const lines = [];
   for (const sourceKey of SOURCE_ORDER) {
@@ -508,7 +549,7 @@ function buildProviders(config) {
         `    interval: 600`
       );
       if (sourceKey === "backup") lines.push(`    exclude-filter: '${BACKUP_EXCLUDE}'`);
-      lines.push(...realityProviderOverrideLines(sourceKey === "backup" ? "🛟 " : ""));
+      lines.push(...realityProviderOverrideLines(sourceKey === "backup" ? "🛟 " : "", includeOverrideExpr));
       lines.push("");
     }
   }
@@ -645,10 +686,10 @@ function isLegacyDefault(config) {
     && SOURCE_ORDER.every(key => config.sources[key]?.enabled && validUrl(config.sources[key]?.url));
 }
 
-function renderTemplate(template, config) {
+function renderTemplate(template, config, { includeOverrideExpr = true } = {}) {
   if (template.includes("__PROXY_PROVIDERS__") && template.includes("__PROXY_GROUPS__")) {
     const rendered = template
-      .replace("__PROXY_PROVIDERS__", buildProviders(config))
+      .replace("__PROXY_PROVIDERS__", buildProviders(config, { includeOverrideExpr }))
       .replace("__PROXY_GROUPS__", buildGroups(config));
     const builtinEmbyPolicy = config.emby?.enabled ? "📺 Emby" : "🌐 全球代理策略";
     const privateRules = [
@@ -950,7 +991,7 @@ async function handlePost(request, env) {
   return json({ subscription_url: `https://config.primusz.top/mihomo/${token}`, profile_name: config.profile_name }, 200, origin);
 }
 
-async function handleGet(token, env) {
+async function handleGet(token, env, request) {
   const raw = await env.MIHOMO_KV.get(`mihomo:${token}`);
   if (!raw) return new Response("Subscription not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
@@ -966,13 +1007,16 @@ async function handleGet(token, env) {
   if (!templateResponse.ok) return new Response("Failed to fetch template", { status: 502, headers: { "Cache-Control": "no-store" } });
 
   try {
+    const resolvedCore = resolveCoreMode(config, request);
     const template = applyVersionMetadata(await templateResponse.text(), versionManifest, "mihomo");
-    const yaml = renderTemplate(template, config);
+    const yaml = renderTemplate(template, config, { includeOverrideExpr: resolvedCore !== "concord" });
     return new Response(yaml, {
       status: 200,
       headers: {
         "Content-Type": "text/yaml; charset=utf-8",
         "X-Primus-Worker-Revision": WORKER_REVISION,
+        "X-Primus-Core-Mode": resolvedCore,
+        "Vary": "User-Agent",
         ...profileDownloadHeaders(config, ".yaml"),
         "Cache-Control": "no-store"
       }
@@ -1108,7 +1152,7 @@ export default {
     if (request.method === "POST" && url.pathname === "/api/self") return handleSelfSubPost(request, env);
 
     const mihomoMatch = url.pathname.match(/^\/mihomo\/([A-Za-z0-9_-]+)$/);
-    if (request.method === "GET" && mihomoMatch) return handleGet(mihomoMatch[1], env);
+    if (request.method === "GET" && mihomoMatch) return handleGet(mihomoMatch[1], env, request);
 
     const staticMatch = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{8,64})$/);
     if (request.method === "GET" && staticMatch) return handleStaticSub(staticMatch[1], env, origin);
