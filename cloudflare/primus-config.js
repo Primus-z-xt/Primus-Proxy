@@ -3,7 +3,7 @@
 // Mihomo remains backward compatible with legacy KV records created by v1/v2.
 // Deployment marker: verify this header on private config responses after upload.
 // Upstream credentials remain in KV; S-UI Mihomo URLs must request format=clash.
-const WORKER_REVISION = "2026-12-metacubex-telegram";
+const WORKER_REVISION = "2026-12-multi-self-sub";
 
 const MIHOMO_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/mihomo/template.yaml";
 const LOON_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/loon/template.lcf";
@@ -219,20 +219,98 @@ function buildLoonPlexHostLines(plex) {
   return [`${plex.domain} = ${plex.ip},use-in-proxy=true`];
 }
 
+const PROXY_URI_LINE_RE = /^(?:vless|vmess|trojan|ss|ssr|hysteria2?|hy2|tuic|socks5?|anytls|wireguard|snell):\/\//i;
+const MAX_SELF_URLS = 10;
+
+function utf8ToBase64(text) {
+  const bytes = new TextEncoder().encode(String(text || ""));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function decodeBase64Utf8(encoded) {
+  const cleaned = String(encoded || "").trim().replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!cleaned) return "";
+  const padded = cleaned + "=".repeat((4 - (cleaned.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
+
+function decodeSubscriptionLines(rawText) {
+  const text = String(rawText || "").trim();
+  if (!text) return [];
+  const rawLines = text.split(/\r?\n/).map(line => line.trim()).filter(line => PROXY_URI_LINE_RE.test(line));
+  if (rawLines.length) return rawLines;
+  try {
+    const decoded = decodeBase64Utf8(text);
+    return decoded.split(/\r?\n/).map(line => line.trim()).filter(line => PROXY_URI_LINE_RE.test(line));
+  } catch (_) {
+    return [];
+  }
+}
+
+function extractRawSourceUrls(incoming) {
+  const rawItems = Array.isArray(incoming?.urls)
+    ? incoming.urls
+    : (incoming?.url !== undefined ? [incoming.url] : []);
+  const urls = [];
+  for (const item of rawItems) {
+    for (const part of String(item ?? "").split(/[\r\n]+/)) {
+      const value = part.trim();
+      if (value && !urls.includes(value)) urls.push(value);
+    }
+  }
+  return urls;
+}
+
+function parseSourceUrls(incoming, label, { allowMultiple = false, max = MAX_SELF_URLS } = {}) {
+  const urls = extractRawSourceUrls(incoming);
+  if (!urls.length) throw new Error(`${label}已启用，请填写有效订阅链接`);
+  if (!allowMultiple && urls.length > 1) throw new Error(`${label}仅支持填写 1 条订阅链接`);
+  if (urls.length > max) throw new Error(`${label}最多支持 ${max} 条订阅链接`);
+  for (const u of urls) {
+    if (!validUrl(u)) {
+      throw new Error(urls.length === 1 ? `${label}已启用，请填写有效订阅链接` : `${label}包含无效订阅链接`);
+    }
+  }
+  return urls;
+}
+
+function getSourceUrls(source) {
+  if (Array.isArray(source?.urls) && source.urls.length) return source.urls;
+  return source?.url ? [source.url] : [];
+}
+
+function sourceProviderNames(config, sourceKey) {
+  const urls = getSourceUrls(config.sources?.[sourceKey]);
+  const label = SOURCE_META[sourceKey].label;
+  if (urls.length <= 1) return [label];
+  return urls.map((_, index) => `${label}-${index + 1}`);
+}
+
 function normalizeNewPayload(body) {
   const sources = {};
   for (const key of SOURCE_ORDER) {
     const incoming = body?.sources?.[key] || {};
+    const enabled = Boolean(incoming.enabled);
+    if (!enabled) {
+      sources[key] = { enabled: false, url: String(incoming.url || "").trim() };
+      continue;
+    }
+    const urls = parseSourceUrls(incoming, SOURCE_META[key].label, { allowMultiple: key === "self" });
     sources[key] = {
-      enabled: Boolean(incoming.enabled),
-      url: String(incoming.url || "").trim()
+      enabled: true,
+      url: urls[0],
+      ...(urls.length > 1 ? { urls } : {})
     };
   }
 
   const enabledKeys = SOURCE_ORDER.filter(key => sources[key].enabled);
-  for (const key of enabledKeys) {
-    if (!validUrl(sources[key].url)) throw new Error(`${SOURCE_META[key].label}已启用，请填写有效订阅链接`);
-  }
   if (!enabledKeys.length) throw new Error("至少启用一个节点来源");
 
   const dailySources = uniqueAllowed(body.daily_sources, SOURCE_ORDER).filter(key => sources[key].enabled);
@@ -417,17 +495,22 @@ function buildProviders(config) {
   const lines = [];
   for (const sourceKey of SOURCE_ORDER) {
     if (!config.sources[sourceKey]?.enabled) continue;
-    const meta = SOURCE_META[sourceKey];
-    lines.push(
-      `  ${meta.label}:`,
-      `    type: http`,
-      `    url: "${yamlEscape(config.sources[sourceKey].url)}"`,
-      `    path: ${providerCachePath(sourceKey, "all", config.sources[sourceKey].url)}`,
-      `    interval: 600`
-    );
-    if (sourceKey === "backup") lines.push(`    exclude-filter: '${BACKUP_EXCLUDE}'`);
-    lines.push(...realityProviderOverrideLines(sourceKey === "backup" ? "🛟 " : ""));
-    lines.push("");
+    const urls = getSourceUrls(config.sources[sourceKey]);
+    const names = sourceProviderNames(config, sourceKey);
+    for (let i = 0; i < urls.length; i++) {
+      const providerUrl = urls[i];
+      const providerLabel = names[i];
+      lines.push(
+        `  ${providerLabel}:`,
+        `    type: http`,
+        `    url: "${yamlEscape(providerUrl)}"`,
+        `    path: ${providerCachePath(sourceKey, "all", providerUrl)}`,
+        `    interval: 600`
+      );
+      if (sourceKey === "backup") lines.push(`    exclude-filter: '${BACKUP_EXCLUDE}'`);
+      lines.push(...realityProviderOverrideLines(sourceKey === "backup" ? "🛟 " : ""));
+      lines.push("");
+    }
   }
   return lines.join("\n").trimEnd();
 }
@@ -472,8 +555,8 @@ function groupTypeLines(auto, fallback = false) {
 function buildGroups(config) {
   if (config._legacy) return buildGroupsLegacy(config);
 
-  const dailyProviders = selfFirst(config.daily_sources).map(key => SOURCE_META[key].label);
-  const aiProviders = selfFirst(config.ai_sources).map(key => SOURCE_META[key].label);
+  const dailyProviders = selfFirst(config.daily_sources).flatMap(key => sourceProviderNames(config, key));
+  const aiProviders = selfFirst(config.ai_sources).flatMap(key => sourceProviderNames(config, key));
   const hasBackup = Boolean(config.sources.backup?.enabled);
   const dailyFilter = combinedRegionRegex(config.daily_regions);
   const aiFilter = REGIONS.US.regex;
@@ -521,7 +604,7 @@ function buildGroups(config) {
       ...groupTypeLines(config.auto_select?.emby, config.fallback?.emby),
       `    use:`
     );
-    for (const key of selfFirst(config.emby.sources)) lines.push(`      - "${SOURCE_META[key].label}"`);
+    for (const name of selfFirst(config.emby.sources).flatMap(key => sourceProviderNames(config, key))) lines.push(`      - "${name}"`);
     lines.push(`    filter: '${mihomoEmbyRegex(config.emby.regions)}'`);
   }
 
@@ -914,6 +997,106 @@ async function handleStaticSub(token, env, origin) {
   });
 }
 
+function normalizeSelfSubPayload(body) {
+  const urls = extractRawSourceUrls(body);
+  if (!urls.length) throw new Error("请至少填写 1 条有效的自建订阅链接");
+  if (urls.length > MAX_SELF_URLS) throw new Error(`自建聚合订阅最多支持 ${MAX_SELF_URLS} 条链接`);
+  for (const u of urls) {
+    if (!validUrl(u)) throw new Error("自建聚合订阅包含无效链接");
+    const host = new URL(u).hostname.toLowerCase();
+    if (host === "config.primusz.top") throw new Error("不能将聚合链接自身作为上游订阅");
+  }
+  const rawName = String(body?.profile_name || "").trim();
+  return {
+    version: 1,
+    profile_name: rawName ? normalizeProfileName(rawName) : "自建",
+    urls
+  };
+}
+
+async function handleSelfSubPost(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ error: "请求体必须是 JSON" }, 400, origin);
+  }
+
+  let record;
+  try {
+    record = normalizeSelfSubPayload(body);
+  } catch (e) {
+    return json({ error: e.message }, 400, origin);
+  }
+
+  const token = crypto.randomUUID().replaceAll("-", "");
+  await env.MIHOMO_KV.put(`self:${token}`, JSON.stringify(record));
+  return json({
+    subscription_url: `https://config.primusz.top/self/${token}`,
+    count: record.urls.length,
+    profile_name: record.profile_name
+  }, 200, origin);
+}
+
+async function fetchSelfUpstream(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": "Loon/3.0" },
+      cf: { cacheTtl: 0, cacheEverything: false },
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return decodeSubscriptionLines(await response.text());
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function handleSelfSubGet(token, env) {
+  const raw = await env.MIHOMO_KV.get(`self:${token}`);
+  if (!raw) return new Response("Self subscription not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+
+  let record;
+  try {
+    record = normalizeSelfSubPayload(JSON.parse(raw));
+  } catch (_) {
+    return new Response("Invalid self subscription data", { status: 500, headers: { "Cache-Control": "no-store" } });
+  }
+
+  const results = await Promise.allSettled(record.urls.map(u => fetchSelfUpstream(u)));
+  let okCount = 0;
+  const merged = [];
+  const seen = new Set();
+  for (const res of results) {
+    if (res.status !== "fulfilled") continue;
+    okCount += 1;
+    for (const line of res.value) {
+      if (!seen.has(line)) {
+        seen.add(line);
+        merged.push(line);
+      }
+    }
+  }
+
+  if (!okCount || !merged.length) {
+    return new Response("Failed to fetch upstream self subscriptions", { status: 502, headers: { "Cache-Control": "no-store" } });
+  }
+
+  return new Response(utf8ToBase64(merged.join("\n")), {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Primus-Worker-Revision": WORKER_REVISION,
+      "X-Primus-Self-Upstreams": `${okCount}/${record.urls.length}`,
+      "profile-title": "base64:" + utf8ToBase64(record.profile_name),
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -922,12 +1105,16 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
     if (request.method === "POST" && url.pathname === "/api/mihomo") return handlePost(request, env);
     if (request.method === "POST" && url.pathname === "/api/loon") return handleLoonPost(request, env);
+    if (request.method === "POST" && url.pathname === "/api/self") return handleSelfSubPost(request, env);
 
     const mihomoMatch = url.pathname.match(/^\/mihomo\/([A-Za-z0-9_-]+)$/);
     if (request.method === "GET" && mihomoMatch) return handleGet(mihomoMatch[1], env);
 
     const staticMatch = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{8,64})$/);
     if (request.method === "GET" && staticMatch) return handleStaticSub(staticMatch[1], env, origin);
+
+    const selfMatch = url.pathname.match(/^\/self\/([A-Za-z0-9_-]{8,64})$/);
+    if (request.method === "GET" && selfMatch) return handleSelfSubGet(selfMatch[1], env);
 
     const loonMatch = url.pathname.match(/^\/loon\/([A-Za-z0-9_-]+)(?:\/[^/]+\.lcf)?$/);
     if (request.method === "GET" && loonMatch) return handleLoonGet(loonMatch[1], env);

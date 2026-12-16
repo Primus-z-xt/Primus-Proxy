@@ -159,6 +159,13 @@
       display: grid; grid-template-columns: 118px 1fr; gap: 11px;
       align-items: center; margin: 10px 0;
     }
+    .source-row.source-row-multi { align-items: start; }
+    .source-row.source-row-multi .source-title { padding-top: 10px; }
+    .multi-url-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .multi-url-list { display: flex; flex-direction: column; gap: 8px; }
+    .multi-url-row { display: flex; align-items: center; gap: 8px; }
+    .multi-url-row input { flex: 1 1 auto; min-width: 0; }
+    .multi-url-stack .inline-actions { margin: 0; }
     .source-title,.show-row,.check-item { display: flex; align-items: center; gap: 8px; }
     .source-title { margin: 0; }
     .source-title input[type="checkbox"],
@@ -382,9 +389,18 @@
             <label class="source-title"><input id="enable-airport" type="checkbox">机场</label>
             <input id="airport-url" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴机场 Clash / Mihomo 订阅链接">
           </div>
-          <div class="source-row">
+          <div class="source-row source-row-multi">
             <label class="source-title"><input id="enable-self" type="checkbox">自建</label>
-            <input id="self-url" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴自建 Clash / Mihomo 订阅链接">
+            <div class="multi-url-stack">
+              <div id="self-url-list" class="multi-url-list">
+                <div class="multi-url-row">
+                  <input id="self-url" class="self-url-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴自建 Clash / Mihomo 订阅链接（支持多台）">
+                </div>
+              </div>
+              <div class="inline-actions">
+                <button id="add-self-url" type="button" class="secondary mini">+ 添加一条自建订阅</button>
+              </div>
+            </div>
           </div>
           <div class="source-row">
             <label class="source-title"><input id="enable-backup" type="checkbox">备用</label>
@@ -638,6 +654,31 @@
             <button id="import-loon" class="primary" disabled>一键导入 Loon 配置</button>
           </div>
           <p class="hint">修改来源或地区后，需要重新生成配置，避免导入旧选择。</p>
+        </div>
+
+        <div class="subcard">
+          <div class="card-head">
+            <h3>自建节点聚合订阅</h3>
+            <span class="tag tag-optional">可选 · 多台自建合并成 1 条</span>
+          </div>
+          <p class="hint">有多台自建 VPS（如搬瓦工 + DMIT）时，粘贴各台 3x-ui 通用订阅链接即可生成 1 条聚合订阅；在 Loon App 内添加节点资源并把名称严格设为 <strong>自建</strong>，即可同时包含全部自建节点。链接不会写入 GitHub 或浏览器本地存储。</p>
+          <div class="multi-url-stack">
+            <div id="loon-self-url-list" class="multi-url-list">
+              <div class="multi-url-row">
+                <input id="loon-self-url" class="loon-self-url-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴自建 3x-ui 通用订阅链接">
+              </div>
+            </div>
+            <div class="inline-actions">
+              <button id="add-loon-self-url" type="button" class="secondary mini">+ 添加一条自建订阅</button>
+            </div>
+          </div>
+          <label class="show-row"><input id="show-loon-self-urls" type="checkbox">显示自建订阅链接</label>
+          <div class="actions">
+            <button id="create-loon-self-sub" type="button" class="primary">生成自建聚合订阅</button>
+            <button id="copy-loon-self-sub" type="button" class="secondary" disabled>复制聚合链接</button>
+          </div>
+          <label for="loon-self-sub-url">自建聚合订阅链接</label>
+          <input id="loon-self-sub-url" type="text" readonly placeholder="生成后会显示在这里（在 Loon 中命名为「自建」）">
         </div>
       </div>
 

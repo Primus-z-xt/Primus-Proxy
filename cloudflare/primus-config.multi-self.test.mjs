@@ -1,0 +1,235 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+const code = await read('cloudflare/primus-config.js');
+const app = await read('builder/app.js');
+const html = await read('builder/index.html');
+const worker = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)).default;
+
+const templates = Object.fromEntries(
+  await Promise.all(['mihomo/template.yaml', 'loon/template.lcf', 'VERSION.json'].map(async p => [p, await read(p)]))
+);
+
+const records = new Map();
+const env = {
+  MIHOMO_KV: {
+    get: async key => records.get(key),
+    put: async (key, value) => records.set(key, value),
+  },
+};
+
+const bwhNodes = [
+  'vless://11111111-1111-4111-8111-111111111111@bwh.example.com:443?security=reality#🇺🇸 US-LAX | BWH-DC9-Reality',
+  'hysteria2://pass1@bwh.example.com:8443?sni=bwh.example.com#🇺🇸 US-LAX | BWH-DC9-Hy2',
+];
+const dmitNodes = [
+  'vless://22222222-2222-4222-8222-222222222222@dmit.example.com:443?security=reality#🇺🇸 US-LAX | DMIT-Pro-Reality',
+  'hysteria2://pass2@dmit.example.com:8443?sni=dmit.example.com#🇺🇸 US-LAX | DMIT-Pro-Hy2',
+];
+
+const realFetch = globalThis.fetch;
+globalThis.fetch = async url => {
+  const s = String(url);
+  const p = Object.keys(templates).find(k => s.endsWith('/main/' + k));
+  if (p) return new Response(templates[p]);
+  if (s === 'https://up1.example.com/sub') {
+    return new Response(Buffer.from(bwhNodes.join('\n'), 'utf8').toString('base64'));
+  }
+  if (s === 'https://up2.example.com/sub') {
+    // Plain-text URI list with one duplicate line to verify dedup
+    return new Response([...dmitNodes, bwhNodes[0]].join('\n'));
+  }
+  if (s === 'https://fail.example.com/sub') {
+    return new Response('upstream error', { status: 502 });
+  }
+  throw new Error('Unexpected fetch URL: ' + s);
+};
+
+function groupBlock(yaml, name) {
+  const start = yaml.indexOf(`  - name: "${name}"`);
+  assert.ok(start >= 0, `group ${name} missing`);
+  const next = yaml.indexOf('\n  - name: "', start + 1);
+  return yaml.slice(start, next < 0 ? undefined : next);
+}
+
+try {
+  // 1) Local builder & remote worker parity for getSourceUrls / sourceProviderNames / buildProviders / buildGroups
+  const extractHelper = (source, fnName, nextFnName) => {
+    const start = source.indexOf(`function ${fnName}(`);
+    const end = source.indexOf(`function ${nextFnName}(`, start);
+    return source.slice(start, end);
+  };
+  const sharedConsts = `
+    const SOURCE_ORDER = ["airport", "self", "backup"];
+    const SOURCE_META = { airport: { label: "机场", path: "airport" }, self: { label: "自建", path: "self" }, backup: { label: "备用", path: "backup" } };
+    const BACKUP_EXCLUDE = "(?i)(Expire)";
+    const BACKUP_LARGE_TRAFFIC_REGEX = "(?i)(HOT)";
+    const REGIONS = { US: { label: "美国", regex: "(?i)(US)" } };
+    const AUTO_TEST_URL = "https://www.gstatic.com/generate_204";
+    function yamlEscape(v) { return String(v).replace(/\\\\/g, "\\\\\\\\").replace(/"/g, '\\\\"'); }
+    function providerCachePath(k, r, u) { return './proxy_provider/' + k + '-' + encodeURIComponent(u).slice(0, 12) + '.yaml'; }
+    function combinedRegionRegex() { return "(?i)(US)"; }
+    function mihomoEmbyRegex() { return "(?i)(US)"; }
+    function selfFirst(keys) { return [...keys].sort((a, b) => (a === "self" ? -1 : b === "self" ? 1 : 0)); }
+    function groupTypeLines() { return ["    type: select"]; }
+    function realityProviderOverrideLines(prefix = "") { return ["    override:", ...(prefix ? ['      additional-prefix: "' + prefix + '"'] : [])]; }
+  `;
+  const buildLocal = vm.runInNewContext(
+    sharedConsts +
+    extractHelper(app, 'getSourceUrls', 'appendMultiUrlRow') +
+    extractHelper(app, 'buildProviders', 'selfFirst') +
+    extractHelper(app, 'buildGroups', 'renderMihomo') +
+    '\n({ buildProviders, buildGroups })'
+  );
+  const buildRemote = vm.runInNewContext(
+    sharedConsts +
+    extractHelper(code, 'getSourceUrls', 'normalizeNewPayload') +
+    extractHelper(code, 'buildProviders', 'selfFirst') +
+    extractHelper(code, 'buildGroups', 'sameArray') +
+    '\n({ buildProviders, buildGroups })'
+  );
+
+  const multiSelfCfg = {
+    version: 3,
+    sources: {
+      airport: { enabled: true, url: 'https://airport.example.com/sub' },
+      self: {
+        enabled: true,
+        url: 'https://self1.example.com/clash',
+        urls: ['https://self1.example.com/clash', 'https://self2.example.com/clash'],
+      },
+      backup: { enabled: false, url: '' },
+    },
+    daily_sources: ['self', 'airport'],
+    daily_regions: ['US'],
+    ai_sources: ['self'],
+    emby: { enabled: true, targets: ['media.example.com'], sources: ['self'], regions: ['US'] },
+  };
+  assert.equal(buildLocal.buildProviders(multiSelfCfg), buildRemote.buildProviders(multiSelfCfg));
+  assert.equal(buildLocal.buildGroups(multiSelfCfg), buildRemote.buildGroups(multiSelfCfg));
+
+  // 2) Single self URL keeps exact legacy provider name `自建`
+  const singleRes = await worker.fetch(new Request('https://example.com/api/mihomo', {
+    method: 'POST',
+    body: JSON.stringify({
+      version: 3,
+      sources: {
+        airport: { enabled: false, url: '' },
+        self: { enabled: true, url: 'https://self1.example.com/clash' },
+        backup: { enabled: false, url: '' },
+      },
+      daily_sources: ['self'],
+      daily_regions: ['US'],
+      ai_sources: ['self'],
+    }),
+  }), env);
+  assert.equal(singleRes.status, 200);
+  const singleSub = await (await worker.fetch(new Request((await singleRes.json()).subscription_url), env)).text();
+  assert.match(singleSub, /^  自建:\n/m);
+  assert.doesNotMatch(singleSub, /自建-1/);
+
+  // 3) Multi-self Mihomo POST + GET expands `自建-1` and `自建-2` in providers and groups
+  const multiRes = await worker.fetch(new Request('https://example.com/api/mihomo', {
+    method: 'POST',
+    body: JSON.stringify(multiSelfCfg),
+  }), env);
+  assert.equal(multiRes.status, 200);
+  const multiJson = await multiRes.json();
+  const multiToken = new URL(multiJson.subscription_url).pathname.split('/')[2];
+  const storedMihomo = JSON.parse(records.get(`mihomo:${multiToken}`));
+  assert.deepEqual(storedMihomo.sources.self.urls, ['https://self1.example.com/clash', 'https://self2.example.com/clash']);
+
+  const multiYaml = await (await worker.fetch(new Request(multiJson.subscription_url), env)).text();
+  const providersPart = multiYaml.split(/^proxy-providers:/m)[1].split(/^rule-providers:/m)[0];
+  assert.match(providersPart, /^  自建-1:\n/m);
+  assert.match(providersPart, /^  自建-2:\n/m);
+  assert.equal((providersPart.match(/support-x25519mlkem768/g) || []).length, 3);
+  for (const g of ['🚀 日用节点', '🤖 AI', '📺 Emby']) {
+    assert.match(groupBlock(multiYaml, g), /use:\n      - "自建-1"\n      - "自建-2"/);
+  }
+
+  // Invalid 2nd self URL & >10 URLs rejected
+  const badMulti = await worker.fetch(new Request('https://example.com/api/mihomo', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...multiSelfCfg,
+      sources: { ...multiSelfCfg.sources, self: { enabled: true, urls: ['https://ok.example.com/1', 'not-a-url'] } },
+    }),
+  }), env);
+  assert.equal(badMulti.status, 400);
+
+  const tooMany = await worker.fetch(new Request('https://example.com/api/mihomo', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...multiSelfCfg,
+      sources: {
+        ...multiSelfCfg.sources,
+        self: { enabled: true, urls: Array.from({ length: 11 }, (_, i) => `https://s${i}.example.com/sub`) },
+      },
+    }),
+  }), env);
+  assert.equal(tooMany.status, 400);
+
+  // 4) Aggregated /api/self and /self/<token> for Loon
+  const selfPost = await worker.fetch(new Request('https://example.com/api/self', {
+    method: 'POST',
+    body: JSON.stringify({ urls: ['https://up1.example.com/sub', 'https://up2.example.com/sub'], profile_name: '自建' }),
+  }), env);
+  assert.equal(selfPost.status, 200);
+  const selfPostData = await selfPost.json();
+  assert.equal(selfPostData.count, 2);
+
+  const selfGet = await worker.fetch(new Request(selfPostData.subscription_url), env);
+  assert.equal(selfGet.status, 200);
+  assert.equal(selfGet.headers.get('X-Primus-Worker-Revision'), '2026-12-multi-self-sub');
+  assert.equal(selfGet.headers.get('X-Primus-Self-Upstreams'), '2/2');
+  const decoded = Buffer.from(await selfGet.text(), 'base64').toString('utf8').split('\n');
+  assert.deepEqual(decoded, [...bwhNodes, ...dmitNodes]);
+
+  // Partial upstream failure still succeeds (1/2)
+  const partialPost = await worker.fetch(new Request('https://example.com/api/self', {
+    method: 'POST',
+    body: JSON.stringify({ urls: ['https://up1.example.com/sub', 'https://fail.example.com/sub'] }),
+  }), env);
+  assert.equal(partialPost.status, 200);
+  const partialGet = await worker.fetch(new Request((await partialPost.json()).subscription_url), env);
+  assert.equal(partialGet.status, 200);
+  assert.equal(partialGet.headers.get('X-Primus-Self-Upstreams'), '1/2');
+  assert.deepEqual(Buffer.from(await partialGet.text(), 'base64').toString('utf8').split('\n'), bwhNodes);
+
+  // All upstreams fail -> 502
+  const allFailPost = await worker.fetch(new Request('https://example.com/api/self', {
+    method: 'POST',
+    body: JSON.stringify({ urls: ['https://fail.example.com/sub'] }),
+  }), env);
+  assert.equal(allFailPost.status, 200);
+  const allFailGet = await worker.fetch(new Request((await allFailPost.json()).subscription_url), env);
+  assert.equal(allFailGet.status, 502);
+
+  // Validation: empty, invalid, and self-recursion rejected
+  for (const badBody of [
+    {},
+    { urls: [] },
+    { urls: ['ftp://bad.example.com'] },
+    { urls: ['https://config.primusz.top/self/12345678'] },
+  ]) {
+    const r = await worker.fetch(new Request('https://example.com/api/self', {
+      method: 'POST',
+      body: JSON.stringify(badBody),
+    }), env);
+    assert.equal(r.status, 400);
+  }
+  assert.equal((await worker.fetch(new Request('https://example.com/self/missingtoken123'), env)).status, 404);
+
+  // 5) Builder HTML/JS invariants: no default checked inputs, and URLs never saved to localStorage
+  assert.doesNotMatch(html, /<input[^>]*\bchecked\b[^>]*>/);
+  assert.ok(html.includes('id="add-self-url"') && html.includes('id="create-loon-self-sub"'));
+  const saveFn = app.slice(app.indexOf('  function saveSelections('), app.indexOf('  function restoreSelections('));
+  assert.ok(!saveFn.includes('self-url') && !saveFn.includes('.urls'));
+
+  console.log('PASS: multi-self Mihomo providers/groups, /api/self aggregation, UTF-8 Base64, partial failure, validation, and UI privacy invariants');
+} finally {
+  globalThis.fetch = realFetch;
+}

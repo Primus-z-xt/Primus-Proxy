@@ -1,6 +1,8 @@
 
   const MIHOMO_API = "https://config.primusz.top/api/mihomo";
   const LOON_API = "https://config.primusz.top/api/loon";
+  const SELF_SUB_API = "https://config.primusz.top/api/self";
+  const MAX_SELF_URLS = 10;
   const LOON_IMPORT_BASE = "https://www.nsloon.com/openloon/import?sub=";
   const STORAGE_KEY = "primus-proxy-builder-v3";
   const LOON_STORAGE_KEY = "primus-proxy-loon-builder-v2";
@@ -71,6 +73,10 @@
   const copySubscriptionButton = document.getElementById("copy-subscription");
   const importClashButton = document.getElementById("import-clash");
   const importLoonButton = document.getElementById("import-loon");
+  const loonSelfSubUrlInput = document.getElementById("loon-self-sub-url");
+  const createLoonSelfSubButton = document.getElementById("create-loon-self-sub");
+  const copyLoonSelfSubButton = document.getElementById("copy-loon-self-sub");
+  let currentLoonSelfSubUrl = "";
 
   function flagSvgUrl(code) {
     return `https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.3.2/flags/4x3/${String(code).toLowerCase()}.svg`;
@@ -342,14 +348,101 @@
     return [`${plex.domain} = ${plex.ip},use-in-proxy=true`];
   }
 
+  function extractMultiUrls(selector) {
+    const urls = [];
+    document.querySelectorAll(selector).forEach(el => {
+      for (const part of String(el.value || "").split(/[\r\n]+/)) {
+        const value = part.trim();
+        if (value && !urls.includes(value)) urls.push(value);
+      }
+    });
+    return urls;
+  }
+
+  function getSourceUrls(source) {
+    if (Array.isArray(source?.urls) && source.urls.length) return source.urls;
+    return source?.url ? [source.url] : [];
+  }
+
+  function sourceProviderNames(config, sourceKey) {
+    const urls = getSourceUrls(config.sources?.[sourceKey]);
+    const label = SOURCE_META[sourceKey].label;
+    if (urls.length <= 1) return [label];
+    return urls.map((_, index) => `${label}-${index + 1}`);
+  }
+
+  function appendMultiUrlRow(listId, inputClass, removeClass, placeholder, isVisible, value = "") {
+    const list = document.getElementById(listId);
+    if (!list) return null;
+    if (list.querySelectorAll(`.${inputClass}`).length >= MAX_SELF_URLS) {
+      status.textContent = `自建订阅最多支持 ${MAX_SELF_URLS} 条链接`;
+      return null;
+    }
+    const row = document.createElement("div");
+    row.className = "multi-url-row";
+    const input = document.createElement("input");
+    input.className = inputClass;
+    input.type = isVisible ? "text" : "password";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.placeholder = placeholder;
+    input.value = value;
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = `secondary mini ${removeClass}`;
+    removeBtn.textContent = "删除";
+    removeBtn.addEventListener("click", () => {
+      row.remove();
+      if (listId === "loon-self-url-list") resetLoonSelfSubResult();
+    });
+    row.append(input, removeBtn);
+    list.appendChild(row);
+    return input;
+  }
+
+  function bindMultiUrlPaste(listId, inputClass, removeClass, placeholder, showCheckboxId, onChange) {
+    const list = document.getElementById(listId);
+    if (!list) return;
+    list.addEventListener("paste", event => {
+      const target = event.target;
+      if (!target || !target.classList?.contains(inputClass)) return;
+      const text = event.clipboardData?.getData("text") || "";
+      const parts = text.split(/[\r\n]+/).map(x => x.trim()).filter(Boolean);
+      if (parts.length <= 1) return;
+      event.preventDefault();
+      target.value = parts[0];
+      const show = document.getElementById(showCheckboxId)?.checked === true;
+      for (const extra of parts.slice(1)) {
+        const next = appendMultiUrlRow(listId, inputClass, removeClass, placeholder, show, extra);
+        if (!next) break;
+      }
+      if (onChange) onChange();
+    });
+    if (onChange) {
+      list.addEventListener("input", event => {
+        if (event.target?.classList?.contains(inputClass)) onChange();
+      });
+    }
+  }
+
   function getConfigFromUi() {
     const sources = {};
     for (const key of SOURCE_ORDER) {
       const meta = SOURCE_META[key];
-      sources[key] = {
-        enabled: document.getElementById(meta.enableId).checked,
-        url: document.getElementById(meta.urlId).value.trim()
-      };
+      const enabled = document.getElementById(meta.enableId).checked;
+      if (key === "self") {
+        const urls = extractMultiUrls(".self-url-input");
+        sources[key] = {
+          enabled,
+          url: urls[0] || "",
+          ...(urls.length > 1 ? { urls } : {})
+        };
+      } else {
+        sources[key] = {
+          enabled,
+          url: document.getElementById(meta.urlId).value.trim()
+        };
+      }
     }
     const embyParsed = parsePrivateTargets(document.getElementById("emby-target").value);
     const plex = parsePlexConfig(
@@ -386,7 +479,12 @@
     const enabled = SOURCE_ORDER.filter(key => config.sources[key].enabled);
     if (!enabled.length) return "至少启用一个节点来源";
     for (const key of enabled) {
-      if (!validUrl(config.sources[key].url)) return `${SOURCE_META[key].label}已启用，请填写有效订阅链接`;
+      const urls = getSourceUrls(config.sources[key]);
+      if (!urls.length) return `${SOURCE_META[key].label}已启用，请填写有效订阅链接`;
+      if (key === "self" && urls.length > MAX_SELF_URLS) return `自建订阅最多支持 ${MAX_SELF_URLS} 条链接`;
+      for (const u of urls) {
+        if (!validUrl(u)) return urls.length === 1 ? `${SOURCE_META[key].label}已启用，请填写有效订阅链接` : `${SOURCE_META[key].label}包含无效订阅链接`;
+      }
     }
     if (!config.daily_sources.length) return "日用节点至少选择一个已启用来源";
     if (!config.daily_regions.length) return "日用节点至少选择一个地区";
@@ -425,17 +523,22 @@ function realityProviderOverrideLines(prefix = "") {
     const lines = [];
     for (const sourceKey of SOURCE_ORDER) {
       if (!config.sources[sourceKey].enabled) continue;
-      const meta = SOURCE_META[sourceKey];
-      lines.push(
-        `  ${meta.label}:`,
-        `    type: http`,
-        `    url: "${yamlEscape(config.sources[sourceKey].url)}"`,
-        `    path: ${providerCachePath(sourceKey, "all", config.sources[sourceKey].url)}`,
-        `    interval: 600`
-      );
-      if (sourceKey === "backup") lines.push(`    exclude-filter: '${BACKUP_EXCLUDE}'`);
-      lines.push(...realityProviderOverrideLines(sourceKey === "backup" ? "🛟 " : ""));
-      lines.push("");
+      const urls = getSourceUrls(config.sources[sourceKey]);
+      const names = sourceProviderNames(config, sourceKey);
+      for (let i = 0; i < urls.length; i++) {
+        const providerUrl = urls[i];
+        const providerLabel = names[i];
+        lines.push(
+          `  ${providerLabel}:`,
+          `    type: http`,
+          `    url: "${yamlEscape(providerUrl)}"`,
+          `    path: ${providerCachePath(sourceKey, "all", providerUrl)}`,
+          `    interval: 600`
+        );
+        if (sourceKey === "backup") lines.push(`    exclude-filter: '${BACKUP_EXCLUDE}'`);
+        lines.push(...realityProviderOverrideLines(sourceKey === "backup" ? "🛟 " : ""));
+        lines.push("");
+      }
     }
     return lines.join("\n").trimEnd();
   }
@@ -478,8 +581,8 @@ function realityProviderOverrideLines(prefix = "") {
   }
 
   function buildGroups(config) {
-    const dailyProviders = selfFirst(config.daily_sources).map(key => SOURCE_META[key].label);
-    const aiProviders = selfFirst(config.ai_sources).map(key => SOURCE_META[key].label);
+    const dailyProviders = selfFirst(config.daily_sources).flatMap(key => sourceProviderNames(config, key));
+    const aiProviders = selfFirst(config.ai_sources).flatMap(key => sourceProviderNames(config, key));
     const hasBackup = config.sources.backup.enabled;
     const dailyFilter = combinedRegionRegex(config.daily_regions);
     const aiFilter = REGIONS.US.regex;
@@ -527,7 +630,7 @@ function realityProviderOverrideLines(prefix = "") {
         ...groupTypeLines(config.auto_select?.emby, config.fallback?.emby),
         `    use:`
       );
-      for (const key of selfFirst(config.emby.sources)) lines.push(`      - "${SOURCE_META[key].label}"`);
+      for (const name of selfFirst(config.emby.sources).flatMap(key => sourceProviderNames(config, key))) lines.push(`      - "${name}"`);
       lines.push(`    filter: '${mihomoEmbyRegex(config.emby.regions)}'`);
     }
 
@@ -603,10 +706,56 @@ function realityProviderOverrideLines(prefix = "") {
   function syncSourceUi() {
     for (const key of SOURCE_ORDER) {
       const enabled = document.getElementById(SOURCE_META[key].enableId).checked;
-      document.getElementById(SOURCE_META[key].urlId).disabled = !enabled;
+      if (key === "self") {
+        document.querySelectorAll(".self-url-input,.remove-self-url").forEach(el => { el.disabled = !enabled; });
+        const addBtn = document.getElementById("add-self-url");
+        if (addBtn) addBtn.disabled = !enabled;
+      } else {
+        document.getElementById(SOURCE_META[key].urlId).disabled = !enabled;
+      }
       document.querySelectorAll(`[data-source="${key}"]`).forEach(el => { el.disabled = !enabled; });
     }
     saveSelections();
+  }
+
+  function resetLoonSelfSubResult() {
+    currentLoonSelfSubUrl = "";
+    if (loonSelfSubUrlInput) loonSelfSubUrlInput.value = "";
+    if (copyLoonSelfSubButton) copyLoonSelfSubButton.disabled = true;
+  }
+
+  async function createLoonSelfSubscription() {
+    const urls = extractMultiUrls(".loon-self-url-input");
+    if (!urls.length) { status.textContent = "请至少填写 1 条有效的自建订阅链接"; return; }
+    if (urls.length > MAX_SELF_URLS) { status.textContent = `自建聚合订阅最多支持 ${MAX_SELF_URLS} 条链接`; return; }
+    for (const u of urls) {
+      if (!validUrl(u)) { status.textContent = "自建聚合订阅包含无效链接"; return; }
+    }
+
+    createLoonSelfSubButton.disabled = true;
+    copyLoonSelfSubButton.disabled = true;
+    status.textContent = "正在生成自建聚合订阅链接…";
+
+    try {
+      const response = await fetch(SELF_SUB_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ urls, profile_name: "自建" })
+      });
+      let data = {};
+      try { data = await response.json(); } catch (_) {}
+      if (!response.ok) throw new Error(data.error || `后端请求失败 (${response.status})`);
+      if (!validUrl(data.subscription_url || "")) throw new Error("后端未返回有效聚合订阅链接");
+      currentLoonSelfSubUrl = data.subscription_url;
+      loonSelfSubUrlInput.value = currentLoonSelfSubUrl;
+      copyLoonSelfSubButton.disabled = false;
+      status.textContent = `自建聚合订阅已生成（合并 ${data.count || urls.length} 条上游）`;
+    } catch (e) {
+      resetLoonSelfSubResult();
+      status.textContent = `生成聚合订阅失败：${e.message}`;
+    } finally {
+      createLoonSelfSubButton.disabled = false;
+    }
   }
 
   function generateMihomo() {
@@ -997,6 +1146,26 @@ function realityProviderOverrideLines(prefix = "") {
   importLoonButton.addEventListener("click", importLoon);
   document.getElementById("copy-loon").addEventListener("click", () => copyText(loonConfig, "Loon 配置已复制"));
   document.getElementById("download-loon").addEventListener("click", () => downloadText(loonConfig, getProfileName() + ".lcf"));
+  document.getElementById("add-self-url")?.addEventListener("click", () => {
+    const show = document.getElementById("show-urls")?.checked === true;
+    const input = appendMultiUrlRow("self-url-list", "self-url-input", "remove-self-url", "粘贴另一台自建 Clash / Mihomo 订阅链接", show);
+    if (input) {
+      input.disabled = !document.getElementById("enable-self")?.checked;
+      input.focus();
+    }
+  });
+  document.getElementById("add-loon-self-url")?.addEventListener("click", () => {
+    const show = document.getElementById("show-loon-self-urls")?.checked === true;
+    const input = appendMultiUrlRow("loon-self-url-list", "loon-self-url-input", "remove-loon-self-url", "粘贴另一台自建 3x-ui 通用订阅链接", show);
+    if (input) {
+      resetLoonSelfSubResult();
+      input.focus();
+    }
+  });
+  bindMultiUrlPaste("self-url-list", "self-url-input", "remove-self-url", "粘贴另一台自建 Clash / Mihomo 订阅链接", "show-urls");
+  bindMultiUrlPaste("loon-self-url-list", "loon-self-url-input", "remove-loon-self-url", "粘贴另一台自建 3x-ui 通用订阅链接", "show-loon-self-urls", resetLoonSelfSubResult);
+  createLoonSelfSubButton?.addEventListener("click", createLoonSelfSubscription);
+  copyLoonSelfSubButton?.addEventListener("click", () => copyText(currentLoonSelfSubUrl, "自建聚合订阅链接已复制"));
 
   function bindGroupModeSwitches(prefix = "") {
     for (const key of ["daily", "backup", "ai", "emby"]) {
@@ -1038,7 +1207,15 @@ function realityProviderOverrideLines(prefix = "") {
   });
 
   document.getElementById("show-urls").addEventListener("change", e => {
-    for (const key of SOURCE_ORDER) document.getElementById(SOURCE_META[key].urlId).type = e.target.checked ? "text" : "password";
+    const t = e.target.checked ? "text" : "password";
+    for (const key of SOURCE_ORDER) {
+      if (key === "self") document.querySelectorAll(".self-url-input").forEach(el => { el.type = t; });
+      else document.getElementById(SOURCE_META[key].urlId).type = t;
+    }
+  });
+  document.getElementById("show-loon-self-urls")?.addEventListener("change", e => {
+    const t = e.target.checked ? "text" : "password";
+    document.querySelectorAll(".loon-self-url-input").forEach(el => { el.type = t; });
   });
   document.getElementById("show-emby-target").addEventListener("change", e => {
     document.getElementById("emby-target").type = e.target.checked ? "text" : "password";
