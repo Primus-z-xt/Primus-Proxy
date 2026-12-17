@@ -3,7 +3,7 @@
 // Mihomo remains backward compatible with legacy KV records created by v1/v2.
 // Deployment marker: verify this header on private config responses after upload.
 // Upstream credentials remain in KV; S-UI Mihomo URLs must request format=clash.
-const WORKER_REVISION = "2026-12-dual-core-compat-2";
+const WORKER_REVISION = "2026-12-isp-split";
 
 const MIHOMO_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/mihomo/template.yaml";
 const LOON_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/loon/template.lcf";
@@ -359,10 +359,12 @@ function normalizeNewPayload(body) {
 
   const emby = normalizeEmby(body?.emby, enabledKeys);
   const coreMode = normalizeCoreMode(body?.core_mode);
+  const aiIspOnly = body?.ai_isp_only === true;
   return {
     version: 3,
     profile_name: normalizeProfileName(body?.profile_name),
     ...(coreMode !== "auto" ? { core_mode: coreMode } : {}),
+    ...(aiIspOnly ? { ai_isp_only: true } : {}),
     sources,
     daily_sources: dailySources,
     daily_regions: dailyRegions,
@@ -576,6 +578,18 @@ function backupLargeTrafficRegionRegex(codes) {
   return `(?i)(${parts.join("|")})`;
 }
 
+const ISP_NODE_REGEX = "(?i)(?:ISP|静态|家宽|住宅)";
+
+function ispRegionRegex(regionRegex) {
+  const body = regexBody(regionRegex);
+  return `(?i)(?:(?:${body}).*(?:ISP|静态|家宽|住宅)|(?:ISP|静态|家宽|住宅).*(?:${body}))`;
+}
+
+function excludeIspRegionRegex(regionRegex) {
+  const body = regexBody(regionRegex);
+  return `(?i)^(?=.*(?:${body}))(?!.*(?:ISP|静态|家宽|住宅))`;
+}
+
 function mihomoEmbyRegex(codes) {
   const regions = regexBody(combinedRegionRegex(codes));
   const large = regexBody(BACKUP_LARGE_TRAFFIC_REGEX);
@@ -601,8 +615,9 @@ function buildGroups(config) {
   const dailyProviders = selfFirst(config.daily_sources).flatMap(key => sourceProviderNames(config, key));
   const aiProviders = selfFirst(config.ai_sources).flatMap(key => sourceProviderNames(config, key));
   const hasBackup = Boolean(config.sources.backup?.enabled);
+  const aiIspOnly = config.ai_isp_only === true;
   const dailyFilter = combinedRegionRegex(config.daily_regions);
-  const aiFilter = REGIONS.US.regex;
+  const aiFilter = aiIspOnly ? ispRegionRegex(REGIONS.US.regex) : REGIONS.US.regex;
 
   const lines = [
     `  - name: "🌐 全球代理策略"`,
@@ -620,6 +635,7 @@ function buildGroups(config) {
   );
   for (const name of dailyProviders) lines.push(`      - "${name}"`);
   lines.push(`    filter: '${dailyFilter}'`);
+  if (aiIspOnly) lines.push(`    exclude-filter: '${ISP_NODE_REGEX}'`);
 
   if (hasBackup) {
     lines.push(
@@ -649,6 +665,7 @@ function buildGroups(config) {
     );
     for (const name of selfFirst(config.emby.sources).flatMap(key => sourceProviderNames(config, key))) lines.push(`      - "${name}"`);
     lines.push(`    filter: '${mihomoEmbyRegex(config.emby.regions)}'`);
+    if (aiIspOnly) lines.push(`    exclude-filter: '${ISP_NODE_REGEX}'`);
   }
 
   lines.push(
@@ -760,9 +777,11 @@ function normalizeLoonPayload(body) {
 
   const emby = normalizeEmby(body?.emby, enabledSources);
   const officeSsids = normalizeOfficeSsids(body?.office_ssids);
+  const aiIspOnly = body?.ai_isp_only === true;
   return {
     version: 2,
     profile_name: normalizeProfileName(body?.profile_name),
+    ...(aiIspOnly ? { ai_isp_only: true } : {}),
     enabled_sources: enabledSources,
     daily_sources: dailySources,
     daily_regions: dailyRegions,
@@ -775,6 +794,7 @@ function normalizeLoonPayload(body) {
 }
 
 function buildLoonFilters(config) {
+  const aiIspOnly = config.ai_isp_only === true;
   const needed = new Map();
 
   for (const sourceKey of config.daily_sources) {
@@ -782,10 +802,13 @@ function buildLoonFilters(config) {
       needed.set(`${sourceKey}:${regionCode}`, [sourceKey, regionCode]);
     }
   }
-  for (const sourceKey of config.ai_sources) {
-    needed.set(`${sourceKey}:US`, [sourceKey, "US"]);
+  if (!aiIspOnly) {
+    for (const sourceKey of config.ai_sources) {
+      needed.set(`${sourceKey}:US`, [sourceKey, "US"]);
+    }
   }
   const embyAllSources = new Set(config.emby?.enabled ? config.emby.sources : []);
+  const aiSourceSet = new Set(config.ai_sources);
 
   const lines = [];
   for (const sourceKey of SOURCE_ORDER) {
@@ -797,13 +820,21 @@ function buildLoonFilters(config) {
         lines.push(`备用 · Emby大流量 = NameRegex,备用, FilterKey = "${backupLargeTrafficRegionRegex(config.emby.regions)}"`);
       }
     } else if (embyAllSources.has(sourceKey)) {
-      lines.push(`${SOURCE_META[sourceKey].label} · 全部 = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${combinedRegionRegex(config.emby.regions)}"`);
+      const embyPattern = aiIspOnly
+        ? excludeIspRegionRegex(combinedRegionRegex(config.emby.regions))
+        : combinedRegionRegex(config.emby.regions);
+      lines.push(`${SOURCE_META[sourceKey].label} · 全部 = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${embyPattern}"`);
     }
 
     for (const regionCode of Object.keys(REGIONS)) {
       if (!needed.has(`${sourceKey}:${regionCode}`)) continue;
       const name = providerName(sourceKey, regionCode);
-      lines.push(`${name} = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${REGIONS[regionCode].regex}"`);
+      const pattern = aiIspOnly ? excludeIspRegionRegex(REGIONS[regionCode].regex) : REGIONS[regionCode].regex;
+      lines.push(`${name} = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${pattern}"`);
+    }
+
+    if (aiIspOnly && aiSourceSet.has(sourceKey)) {
+      lines.push(`${providerName(sourceKey, "US")} ISP = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${ispRegionRegex(REGIONS.US.regex)}"`);
     }
   }
 
@@ -834,7 +865,8 @@ function buildLoonGroups(config) {
     }
   }
 
-  const aiFilters = selfFirst(config.ai_sources).map(sourceKey => providerName(sourceKey, "US"));
+  const aiIspOnly = config.ai_isp_only === true;
+  const aiFilters = selfFirst(config.ai_sources).map(sourceKey => `${providerName(sourceKey, "US")}${aiIspOnly ? " ISP" : ""}`);
   const hasBackup = config.enabled_sources.includes("backup");
 
   const globalItems = ["主力节点"];

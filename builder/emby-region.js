@@ -71,7 +71,8 @@
       emby_regions: config.emby.regions,
       fallback: config.fallback,
       auto_select: config.auto_select,
-      core_mode: config.core_mode || "auto"
+      core_mode: config.core_mode || "auto",
+      ai_isp_only: config.ai_isp_only === true
     }));
   };
 
@@ -112,7 +113,7 @@
       emby_regions: config.emby.regions,
       fallback: config.fallback,
       auto_select: config.auto_select,
-      core_mode: config.core_mode || "auto"
+      ai_isp_only: config.ai_isp_only === true
     }));
   };
 

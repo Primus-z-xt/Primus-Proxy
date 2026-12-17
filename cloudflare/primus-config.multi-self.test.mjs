@@ -70,6 +70,8 @@ try {
     const AUTO_TEST_URL = "https://www.gstatic.com/generate_204";
     function yamlEscape(v) { return String(v).replace(/\\\\/g, "\\\\\\\\").replace(/"/g, '\\\\"'); }
     function providerCachePath(k, r, u) { return './proxy_provider/' + k + '-' + encodeURIComponent(u).slice(0, 12) + '.yaml'; }
+    const ISP_NODE_REGEX = "(?i)(?:ISP|静态|家宽|住宅)";
+    function regexBody(pattern) { const s = String(pattern || ""); return s.startsWith("(?i)(") && s.endsWith(")") ? s.slice(5, -1) : s; }
     function combinedRegionRegex() { return "(?i)(US)"; }
     function mihomoEmbyRegex() { return "(?i)(US)"; }
     function selfFirst(keys) { return [...keys].sort((a, b) => (a === "self" ? -1 : b === "self" ? 1 : 0)); }
@@ -79,6 +81,7 @@ try {
   const buildLocal = vm.runInNewContext(
     sharedConsts +
     extractHelper(app, 'getSourceUrls', 'appendMultiUrlRow') +
+    extractHelper(app, 'ispRegionRegex', 'mihomoEmbyRegex') +
     extractHelper(app, 'buildProviders', 'selfFirst') +
     extractHelper(app, 'buildGroups', 'renderMihomo') +
     '\n({ buildProviders, buildGroups })'
@@ -86,6 +89,7 @@ try {
   const buildRemote = vm.runInNewContext(
     sharedConsts +
     extractHelper(code, 'getSourceUrls', 'normalizeNewPayload') +
+    extractHelper(code, 'ispRegionRegex', 'mihomoEmbyRegex') +
     extractHelper(code, 'buildProviders', 'selfFirst') +
     extractHelper(code, 'buildGroups', 'sameArray') +
     '\n({ buildProviders, buildGroups })'
@@ -183,7 +187,7 @@ try {
 
   const selfGet = await worker.fetch(new Request(selfPostData.subscription_url), env);
   assert.equal(selfGet.status, 200);
-  assert.equal(selfGet.headers.get('X-Primus-Worker-Revision'), '2026-12-dual-core-compat-2');
+  assert.equal(selfGet.headers.get('X-Primus-Worker-Revision'), '2026-12-isp-split');
   assert.equal(selfGet.headers.get('X-Primus-Self-Upstreams'), '2/2');
   const decoded = Buffer.from(await selfGet.text(), 'base64').toString('utf8').split('\n');
   assert.deepEqual(decoded, [...bwhNodes, ...dmitNodes]);
@@ -339,7 +343,51 @@ try {
   assert.ok(!legacyFlYaml.includes('override-expr:'));
   assert.ok(!legacyFlYaml.includes('override:'));
 
-  console.log('PASS: multi-self Mihomo providers/groups, /api/self aggregation, UTF-8 Base64, partial failure, validation, dual-core compatibility, and UI privacy invariants');
+  // 7) Optional ai_isp_only split mode (Daily/Emby exclude ISP nodes, AI uses US ISP nodes only)
+  assert.ok(html.includes('id="ai-isp-only"') && html.includes('id="loon-ai-isp-only"'));
+  const ispCfg = { ...multiSelfCfg, ai_isp_only: true };
+  assert.equal(buildLocal.buildGroups(ispCfg), buildRemote.buildGroups(ispCfg));
+
+  const ispMihomoPost = await worker.fetch(new Request('https://example.com/api/mihomo', {
+    method: 'POST',
+    body: JSON.stringify(ispCfg),
+  }), env);
+  assert.equal(ispMihomoPost.status, 200);
+  const ispMihomoUrl = (await ispMihomoPost.json()).subscription_url;
+  const ispMihomoYaml = await (await worker.fetch(new Request(ispMihomoUrl, { headers: flclashActualHeaders }), env)).text();
+  const dailyGrp = ispMihomoYaml.slice(ispMihomoYaml.indexOf('  - name: "🚀 日用节点"'), ispMihomoYaml.indexOf('  - name: "🤖 AI"'));
+  assert.match(dailyGrp, /exclude-filter: '\(\?i\)\(\?:ISP\|静态\|家宽\|住宅\)'/);
+  const aiGrp = ispMihomoYaml.slice(ispMihomoYaml.indexOf('  - name: "🤖 AI"'), ispMihomoYaml.indexOf('  - name: "📲 Telegram"'));
+  const aiFilterMatch = aiGrp.match(/filter: '([^']+)'/);
+  assert.ok(aiFilterMatch);
+  const aiRegex = new RegExp(aiFilterMatch[1].replace(/^\(\?i\)/, ''), 'i');
+  assert.ok(aiRegex.test('🇺🇸 US | DMIT-Pro-Reality-ISP'));
+  assert.ok(aiRegex.test('🇺🇸 US | DMIT-Pro-Hy2-ISP'));
+  assert.ok(!aiRegex.test('🇺🇸 US | DMIT-Pro-Reality'));
+  assert.ok(!aiRegex.test('🇺🇸 US | DMIT-Pro-Hy2'));
+
+  const ispLoonPost = await worker.fetch(new Request('https://example.com/api/loon', {
+    method: 'POST',
+    body: JSON.stringify({
+      enabled_sources: ['self'],
+      daily_sources: ['self'],
+      daily_regions: ['US'],
+      ai_sources: ['self'],
+      ai_isp_only: true,
+    }),
+  }), env);
+  assert.equal(ispLoonPost.status, 200);
+  const ispLoonLcf = await (await worker.fetch(new Request((await ispLoonPost.json()).config_url), env)).text();
+  const loonUsFilter = ispLoonLcf.match(/自建 · 美国 = NameRegex,自建, FilterKey = "([^"]+)"/)?.[1];
+  const loonUsIspFilter = ispLoonLcf.match(/自建 · 美国 ISP = NameRegex,自建, FilterKey = "([^"]+)"/)?.[1];
+  assert.ok(loonUsFilter && loonUsIspFilter);
+  const loonDailyRe = new RegExp(loonUsFilter.replace(/^\(\?i\)/, ''), 'i');
+  const loonIspRe = new RegExp(loonUsIspFilter.replace(/^\(\?i\)/, ''), 'i');
+  assert.ok(loonDailyRe.test('🇺🇸 US | DMIT-Pro-Reality') && !loonDailyRe.test('🇺🇸 US | DMIT-Pro-Reality-ISP'));
+  assert.ok(loonIspRe.test('🇺🇸 US | DMIT-Pro-Reality-ISP') && !loonIspRe.test('🇺🇸 US | DMIT-Pro-Reality'));
+  assert.match(ispLoonLcf, /AI = select,自建 · 美国 ISP/);
+
+  console.log('PASS: multi-self Mihomo providers/groups, /api/self aggregation, UTF-8 Base64, partial failure, validation, dual-core compatibility, ai_isp_only split, and UI privacy invariants');
 } finally {
   globalThis.fetch = realFetch;
 }

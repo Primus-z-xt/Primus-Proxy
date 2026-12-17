@@ -458,6 +458,9 @@
             <label class="check-item"><input class="ai-source" data-source="self" type="checkbox">自建</label>
             <label class="check-item"><input class="ai-source" data-source="backup" type="checkbox">备用</label>
           </div>
+          <div class="group-title">静态 IP 节点分流 · 可选</div>
+          <label class="show-row"><input id="ai-isp-only" type="checkbox">日用 / Emby 排除静态 IP 节点，AI 仅使用静态 IP 节点</label>
+          <p class="hint">按节点名含 ISP / 静态 / 家宽 / 住宅 识别；适合同时拥有「高速直连节点」与「静态住宅 IP 节点」的自建方案。</p>
           <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
           <label class="show-row"><input id="auto-ai" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="fallback-ai" type="checkbox">故障自动切换（fallback）</label>
@@ -602,6 +605,9 @@
             <label class="check-item"><input class="loon-ai-source" data-source="self" type="checkbox">自建</label>
             <label class="check-item"><input class="loon-ai-source" data-source="backup" type="checkbox">备用</label>
           </div>
+          <div class="group-title">静态 IP 节点分流 · 可选</div>
+          <label class="show-row"><input id="loon-ai-isp-only" type="checkbox">日用 / Emby 排除静态 IP 节点，AI 仅使用静态 IP 节点</label>
+          <p class="hint">按节点名含 ISP / 静态 / 家宽 / 住宅 识别；适合同时拥有「高速直连节点」与「静态住宅 IP 节点」的自建方案。</p>
           <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
           <label class="show-row"><input id="loon-auto-ai" type="checkbox">自动选择最快节点（url-test）</label>
           <label class="show-row"><input id="loon-fallback-ai" type="checkbox">故障自动切换（fallback）</label>

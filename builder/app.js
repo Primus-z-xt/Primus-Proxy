@@ -459,10 +459,12 @@
     );
     const embySources = selectedValues(".emby-source", "source").filter(key => sources[key].enabled);
     const coreMode = normalizeCoreMode(document.getElementById("mihomo-core-mode")?.value);
+    const aiIspOnly = document.getElementById("ai-isp-only")?.checked === true;
     return {
       version: 3,
       profile_name: getProfileName(),
       ...(coreMode !== "auto" ? { core_mode: coreMode } : {}),
+      ...(aiIspOnly ? { ai_isp_only: true } : {}),
       sources,
       daily_sources: selectedValues(".daily-source", "source").filter(key => sources[key].enabled),
       daily_regions: selectedValues(".daily-region", "region"),
@@ -575,6 +577,18 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     return `(?i)(${parts.join("|")})`;
   }
 
+  const ISP_NODE_REGEX = "(?i)(?:ISP|静态|家宽|住宅)";
+
+  function ispRegionRegex(regionRegex) {
+    const body = regexBody(regionRegex);
+    return `(?i)(?:(?:${body}).*(?:ISP|静态|家宽|住宅)|(?:ISP|静态|家宽|住宅).*(?:${body}))`;
+  }
+
+  function excludeIspRegionRegex(regionRegex) {
+    const body = regexBody(regionRegex);
+    return `(?i)^(?=.*(?:${body}))(?!.*(?:ISP|静态|家宽|住宅))`;
+  }
+
   function mihomoEmbyRegex(codes) {
     const regions = regexBody(combinedRegionRegex(codes));
     const large = regexBody(BACKUP_LARGE_TRAFFIC_REGEX);
@@ -598,8 +612,9 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     const dailyProviders = selfFirst(config.daily_sources).flatMap(key => sourceProviderNames(config, key));
     const aiProviders = selfFirst(config.ai_sources).flatMap(key => sourceProviderNames(config, key));
     const hasBackup = config.sources.backup.enabled;
+    const aiIspOnly = config.ai_isp_only === true;
     const dailyFilter = combinedRegionRegex(config.daily_regions);
-    const aiFilter = REGIONS.US.regex;
+    const aiFilter = aiIspOnly ? ispRegionRegex(REGIONS.US.regex) : REGIONS.US.regex;
 
     const lines = [
       `  - name: "🌐 全球代理策略"`,
@@ -617,6 +632,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     );
     for (const name of dailyProviders) lines.push(`      - "${name}"`);
     lines.push(`    filter: '${dailyFilter}'`);
+    if (aiIspOnly) lines.push(`    exclude-filter: '${ISP_NODE_REGEX}'`);
 
     if (hasBackup) {
       lines.push(
@@ -646,6 +662,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       );
       for (const name of selfFirst(config.emby.sources).flatMap(key => sourceProviderNames(config, key))) lines.push(`      - "${name}"`);
       lines.push(`    filter: '${mihomoEmbyRegex(config.emby.regions)}'`);
+      if (aiIspOnly) lines.push(`    exclude-filter: '${ISP_NODE_REGEX}'`);
     }
 
     lines.push(
@@ -695,6 +712,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     safe.auto_select = config.auto_select;
     safe.fallback = config.fallback;
     safe.core_mode = config.core_mode || "auto";
+    safe.ai_isp_only = config.ai_isp_only === true;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
   }
 
@@ -720,6 +738,8 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     if (coreModeEl && typeof saved.core_mode === "string") {
       coreModeEl.value = normalizeCoreMode(saved.core_mode);
     }
+    const aiIspEl = document.getElementById("ai-isp-only");
+    if (aiIspEl) aiIspEl.checked = saved.ai_isp_only === true;
   }
 
   function syncSourceUi() {
@@ -835,9 +855,11 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       document.getElementById("loon-plex-origin-ip").value
     );
     const officeParsed = parseOfficeSsids(document.getElementById("loon-office-ssids")?.value || "");
+    const aiIspOnly = document.getElementById("loon-ai-isp-only")?.checked === true;
     return {
       version: 2,
       profile_name: getProfileName(),
+      ...(aiIspOnly ? { ai_isp_only: true } : {}),
       enabled_sources: enabledSources,
       daily_sources: selectedValues(".loon-daily-source", "source").filter(key => enabledSources.includes(key)),
       daily_regions: selectedValues(".loon-daily-region", "region"),
@@ -876,16 +898,20 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
   }
 
   function buildLoonFilters(config) {
+    const aiIspOnly = config.ai_isp_only === true;
     const needed = new Map();
     for (const sourceKey of config.daily_sources) {
       for (const regionCode of config.daily_regions) {
         needed.set(`${sourceKey}:${regionCode}`, [sourceKey, regionCode]);
       }
     }
-    for (const sourceKey of config.ai_sources) {
-      needed.set(`${sourceKey}:US`, [sourceKey, "US"]);
+    if (!aiIspOnly) {
+      for (const sourceKey of config.ai_sources) {
+        needed.set(`${sourceKey}:US`, [sourceKey, "US"]);
+      }
     }
     const embyAllSources = new Set(config.emby?.enabled ? config.emby.sources : []);
+    const aiSourceSet = new Set(config.ai_sources);
 
     const lines = [];
     for (const sourceKey of SOURCE_ORDER) {
@@ -896,11 +922,18 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
           lines.push(`备用 · Emby大流量 = NameRegex,备用, FilterKey = "${backupLargeTrafficRegionRegex(config.emby.regions)}"`);
         }
       } else if (embyAllSources.has(sourceKey)) {
-        lines.push(`${SOURCE_META[sourceKey].label} · 全部 = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${combinedRegionRegex(config.emby.regions)}"`);
+        const embyPattern = aiIspOnly
+          ? excludeIspRegionRegex(combinedRegionRegex(config.emby.regions))
+          : combinedRegionRegex(config.emby.regions);
+        lines.push(`${SOURCE_META[sourceKey].label} · 全部 = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${embyPattern}"`);
       }
       for (const regionCode of Object.keys(REGIONS)) {
         if (!needed.has(`${sourceKey}:${regionCode}`)) continue;
-        lines.push(`${providerName(sourceKey, regionCode)} = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${REGIONS[regionCode].regex}"`);
+        const pattern = aiIspOnly ? excludeIspRegionRegex(REGIONS[regionCode].regex) : REGIONS[regionCode].regex;
+        lines.push(`${providerName(sourceKey, regionCode)} = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${pattern}"`);
+      }
+      if (aiIspOnly && aiSourceSet.has(sourceKey)) {
+        lines.push(`${providerName(sourceKey, "US")} ISP = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${ispRegionRegex(REGIONS.US.regex)}"`);
       }
     }
     return lines.join("\n");
@@ -930,7 +963,8 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       }
     }
 
-    const aiFilters = selfFirst(config.ai_sources).map(sourceKey => providerName(sourceKey, "US"));
+    const aiIspOnly = config.ai_isp_only === true;
+    const aiFilters = selfFirst(config.ai_sources).map(sourceKey => `${providerName(sourceKey, "US")}${aiIspOnly ? " ISP" : ""}`);
     const hasBackup = config.enabled_sources.includes("backup");
     const globalItems = ["主力节点"];
     if (hasBackup) globalItems.push("备用节点");
@@ -994,6 +1028,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
         plex: config.emby.plex
       },
       office_ssids: config.office_ssids || [],
+      ai_isp_only: Boolean(config.ai_isp_only),
       fallback: config.fallback,
       auto_select: config.auto_select
     });
@@ -1008,7 +1043,8 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       ai_sources: config.ai_sources,
       emby_sources: config.emby.sources,
       fallback: config.fallback,
-      auto_select: config.auto_select
+      auto_select: config.auto_select,
+      ai_isp_only: config.ai_isp_only === true
     };
     localStorage.setItem(LOON_STORAGE_KEY, JSON.stringify(safe));
   }
@@ -1030,10 +1066,8 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       if (fallback) fallback.checked = saved.fallback?.[key] === true;
       if (fallback?.checked && el) el.checked = false;
     }
-    const coreModeEl = document.getElementById("mihomo-core-mode");
-    if (coreModeEl && typeof saved.core_mode === "string") {
-      coreModeEl.value = normalizeCoreMode(saved.core_mode);
-    }
+    const loonAiIspEl = document.getElementById("loon-ai-isp-only");
+    if (loonAiIspEl) loonAiIspEl.checked = saved.ai_isp_only === true;
   }
 
   function invalidateLoonGeneration(message = "") {
@@ -1214,6 +1248,17 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     copySubscriptionButton.disabled = true;
     importClashButton.disabled = true;
     window.saveSelections();
+  });
+  document.getElementById("ai-isp-only")?.addEventListener("change", () => {
+    currentSubscriptionUrl = "";
+    subscriptionUrlInput.value = "";
+    copySubscriptionButton.disabled = true;
+    importClashButton.disabled = true;
+    window.saveSelections();
+  });
+  document.getElementById("loon-ai-isp-only")?.addEventListener("change", () => {
+    saveLoonSelections();
+    invalidateLoonGeneration("Loon AI 静态 IP 分流已变更，请重新生成配置");
   });
 
   document.querySelectorAll(".loon-enabled-source").forEach(el => el.addEventListener("change", () => syncLoonSourceUi(true)));
