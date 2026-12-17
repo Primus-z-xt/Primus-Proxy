@@ -1,40 +1,18 @@
 (() => {
   const EMBY_REGION_DEFAULT = "";
+  const NON_JP_EMBY_REGIONS = ["HK", "TW", "SG", "US"];
 
   function renderEmbyRegionOptions(rootId, className, defaultCode = EMBY_REGION_DEFAULT) {
-    const root = document.getElementById(rootId);
-    if (!root) return;
-    root.innerHTML = "";
-    for (const group of REGION_GROUPS) {
-      const title = document.createElement("div");
-      title.className = "group-title";
-      title.textContent = group.title;
-      root.appendChild(title);
-      const grid = document.createElement("div");
-      grid.className = "option-grid region-grid";
-      for (const code of group.codes) {
-        const label = document.createElement("label");
-        label.className = "check-item";
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.className = className;
-        input.dataset.region = code;
-        input.checked = code === defaultCode;
-        appendRegionLabel(label, input, code);
-        grid.appendChild(label);
-      }
-      root.appendChild(grid);
+    renderRegionPicker(rootId, className, { includeJpWarn: true });
+    if (defaultCode) {
+      document.querySelectorAll(`.${className}`).forEach(el => {
+        el.checked = el.dataset.region === defaultCode;
+      });
     }
   }
 
   function embyRegions(selector) {
     return selectedValues(selector, "region");
-  }
-
-  function requireEmbyRegions(config, label) {
-    if (config.emby?.enabled && !Array.isArray(config.emby.regions)) config.emby.regions = [];
-    if (config.emby?.enabled && !config.emby.regions.length) return `${label} Emby 至少选择一个地区`;
-    return "";
   }
 
   renderEmbyRegionOptions("emby-region-options", "emby-region");
@@ -45,19 +23,17 @@
   const baseGetLoonConfigFromUi = window.getLoonConfigFromUi;
   const baseRestoreSelections = window.restoreSelections;
   const baseRestoreLoonSelections = window.restoreLoonSelections;
-  const baseValidateConfig = window.validateConfig;
-  const baseValidateLoonConfig = window.validateLoonConfig;
   const baseLoonFingerprint = window.loonFingerprint;
 
   window.getConfigFromUi = function () {
     const config = baseGetConfigFromUi();
-    config.emby = { ...config.emby, regions: embyRegions(".emby-region") };
+    const excludeJp = document.getElementById("emby-exclude-jp")?.checked === true;
+    config.emby = {
+      ...config.emby,
+      regions: embyRegions(".emby-region"),
+      ...(excludeJp ? { exclude_jp: true } : {})
+    };
     return config;
-  };
-
-  window.validateConfig = function (config) {
-    const error = baseValidateConfig(config);
-    return error || requireEmbyRegions(config, "Emby");
   };
 
   window.saveSelections = function () {
@@ -69,6 +45,7 @@
       ai_sources: config.ai_sources,
       emby_sources: config.emby.sources,
       emby_regions: config.emby.regions,
+      emby_exclude_jp: config.emby.exclude_jp === true,
       fallback: config.fallback,
       auto_select: config.auto_select,
       core_mode: config.core_mode || "auto",
@@ -83,22 +60,28 @@
     if (Array.isArray(saved?.emby_regions)) {
       document.querySelectorAll(".emby-region").forEach(el => { el.checked = saved.emby_regions.includes(el.dataset.region); });
     }
+    const excludeJpEl = document.getElementById("emby-exclude-jp");
+    if (excludeJpEl) excludeJpEl.checked = saved?.emby_exclude_jp === true;
   };
 
   window.getLoonConfigFromUi = function () {
     const config = baseGetLoonConfigFromUi();
-    config.emby = { ...config.emby, regions: embyRegions(".loon-emby-region") };
+    const excludeJp = document.getElementById("loon-emby-exclude-jp")?.checked === true;
+    config.emby = {
+      ...config.emby,
+      regions: embyRegions(".loon-emby-region"),
+      ...(excludeJp ? { exclude_jp: true } : {})
+    };
     return config;
-  };
-
-  window.validateLoonConfig = function (config) {
-    const error = baseValidateLoonConfig(config);
-    return error || requireEmbyRegions(config, "Loon Emby");
   };
 
   window.loonFingerprint = function (config) {
     const base = JSON.parse(baseLoonFingerprint(config));
-    base.emby = { ...(base.emby || {}), regions: config.emby.regions };
+    base.emby = {
+      ...(base.emby || {}),
+      regions: config.emby.regions,
+      ...(config.emby.exclude_jp ? { exclude_jp: true } : {})
+    };
     return JSON.stringify(base);
   };
 
@@ -111,6 +94,7 @@
       ai_sources: config.ai_sources,
       emby_sources: config.emby.sources,
       emby_regions: config.emby.regions,
+      emby_exclude_jp: config.emby.exclude_jp === true,
       fallback: config.fallback,
       auto_select: config.auto_select,
       ai_isp_only: config.ai_isp_only === true
@@ -124,35 +108,56 @@
     if (Array.isArray(saved?.emby_regions)) {
       document.querySelectorAll(".loon-emby-region").forEach(el => { el.checked = saved.emby_regions.includes(el.dataset.region); });
     }
+    const excludeJpEl = document.getElementById("loon-emby-exclude-jp");
+    if (excludeJpEl) excludeJpEl.checked = saved?.emby_exclude_jp === true;
   };
 
   // app.js already ran its initial restore before this file. Apply persisted Emby regions now.
   window.restoreSelections();
   window.restoreLoonSelections();
+  if (typeof updateModeBadges === "function") updateModeBadges();
+  if (typeof updateRegionDrawerBadges === "function") updateRegionDrawerBadges();
   window.saveSelections();
   window.saveLoonSelections();
 
-  document.querySelectorAll(".emby-region").forEach(el => el.addEventListener("change", window.saveSelections));
-  document.getElementById("emby-select-all-regions")?.addEventListener("click", () => {
-    document.querySelectorAll(".emby-region").forEach(el => { el.checked = true; });
+  document.querySelectorAll(".emby-region").forEach(el => el.addEventListener("change", () => {
+    if (typeof updateRegionDrawerBadges === "function") updateRegionDrawerBadges();
+    window.saveSelections();
+  }));
+  document.getElementById("emby-exclude-jp")?.addEventListener("change", () => window.saveSelections());
+  document.getElementById("emby-non-jp-regions")?.addEventListener("click", () => {
+    document.querySelectorAll(".emby-region").forEach(el => { el.checked = NON_JP_EMBY_REGIONS.includes(el.dataset.region); });
+    const excludeJpEl = document.getElementById("emby-exclude-jp");
+    if (excludeJpEl) excludeJpEl.checked = true;
+    if (typeof updateRegionDrawerBadges === "function") updateRegionDrawerBadges();
     window.saveSelections();
   });
   document.getElementById("emby-clear-regions")?.addEventListener("click", () => {
     document.querySelectorAll(".emby-region").forEach(el => { el.checked = false; });
+    if (typeof updateRegionDrawerBadges === "function") updateRegionDrawerBadges();
     window.saveSelections();
   });
 
   document.querySelectorAll(".loon-emby-region").forEach(el => el.addEventListener("change", () => {
+    if (typeof updateRegionDrawerBadges === "function") updateRegionDrawerBadges();
     window.saveLoonSelections();
     invalidateLoonGeneration("Loon Emby 地区选择已变更，请重新生成配置");
   }));
-  document.getElementById("loon-emby-select-all-regions")?.addEventListener("click", () => {
-    document.querySelectorAll(".loon-emby-region").forEach(el => { el.checked = true; });
+  document.getElementById("loon-emby-exclude-jp")?.addEventListener("change", () => {
+    window.saveLoonSelections();
+    invalidateLoonGeneration("Loon Emby 排除日本设置已变更，请重新生成配置");
+  });
+  document.getElementById("loon-emby-non-jp-regions")?.addEventListener("click", () => {
+    document.querySelectorAll(".loon-emby-region").forEach(el => { el.checked = NON_JP_EMBY_REGIONS.includes(el.dataset.region); });
+    const excludeJpEl = document.getElementById("loon-emby-exclude-jp");
+    if (excludeJpEl) excludeJpEl.checked = true;
+    if (typeof updateRegionDrawerBadges === "function") updateRegionDrawerBadges();
     window.saveLoonSelections();
     invalidateLoonGeneration("Loon Emby 地区选择已变更，请重新生成配置");
   });
   document.getElementById("loon-emby-clear-regions")?.addEventListener("click", () => {
     document.querySelectorAll(".loon-emby-region").forEach(el => { el.checked = false; });
+    if (typeof updateRegionDrawerBadges === "function") updateRegionDrawerBadges();
     window.saveLoonSelections();
     invalidateLoonGeneration("Loon Emby 地区选择已变更，请重新生成配置");
   });

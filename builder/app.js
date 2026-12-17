@@ -22,18 +22,15 @@
   }
   const SOURCE_ORDER = ["airport", "self", "backup"];
   const SOURCE_META = {
-    airport: { label: "机场", path: "airport", enableId: "enable-airport", urlId: "airport-url" },
-    self: { label: "自建", path: "self", enableId: "enable-self", urlId: "self-url" },
-    backup: { label: "备用", path: "backup", enableId: "enable-backup", urlId: "backup-url" }
+    airport: { label: "机场", path: "airport", enableId: "enable-airport", urlId: "airport-url", listId: "airport-url-list", inputClass: "airport-url-input", removeClass: "remove-airport-url", addId: "add-airport-url", boxId: "source-box-airport", placeholder: "粘贴另一条机场 Clash / Mihomo 订阅链接" },
+    self: { label: "自建", path: "self", enableId: "enable-self", urlId: "self-url", listId: "self-url-list", inputClass: "self-url-input", removeClass: "remove-self-url", addId: "add-self-url", boxId: "source-box-self", placeholder: "粘贴另一台自建 Clash / Mihomo 订阅链接" },
+    backup: { label: "备用", path: "backup", enableId: "enable-backup", urlId: "backup-url", listId: "backup-url-list", inputClass: "backup-url-input", removeClass: "remove-backup-url", addId: "add-backup-url", boxId: "source-box-backup", placeholder: "粘贴另一条备用 Clash / Mihomo 订阅链接" }
   };
   const BACKUP_EXCLUDE = "(?i)(Expire|Traffic|Sync|流量|到期|过期|剩余|已用|总量|重置|订阅信息|官网|客服|套餐)";
-  const BACKUP_LARGE_TRAFFIC_REGEX = "(?i)(HOT|mm-or-tj|su-alg-vlr|su-or-vlr|su-or-(vc|vl|tj)|pp-or-(vlr|v[cl]|tj)|bb-zen-v[cl]|su-rn2?-v[cl]|su-rn2-tj|mm-rn-vc|ZEN-GOLD)";
-  const REGION_GROUPS = [
-    { title: "东亚 / 东南亚", codes: ["HK","TW","JP","KR","SG","MY","TH","VN","PH","ID"] },
-    { title: "北美", codes: ["US","CA"] },
-    { title: "欧洲", codes: ["GB","DE","NL","FR","CH","IT"] },
-    { title: "大洋洲", codes: ["AU"] },
-    { title: "其他", codes: ["IN","TR"] }
+  const CORE_REGIONS = ["HK", "TW", "SG", "JP", "US"];
+  const MORE_REGION_GROUPS = [
+    { title: "亚太其他", codes: ["KR", "MY", "TH", "VN", "PH", "ID", "AU", "IN"] },
+    { title: "欧美 / 其他", codes: ["CA", "GB", "DE", "NL", "FR", "CH", "IT", "TR"] }
   ];
   const REGIONS = {
     HK: { flag: "🇭🇰", label: "香港", regex: "(?i)(🇭🇰|香港|Hong[ _-]?Kong|(^|[^A-Za-z])(HKG|HK)([^A-Za-z]|$))" },
@@ -117,56 +114,82 @@
     });
   }
 
-  function renderLoonRegionOptions() {
-    const root = document.getElementById("loon-region-options");
+  function renderRegionPicker(rootId, inputClass, { includeJpWarn = false } = {}) {
+    const root = document.getElementById(rootId);
+    if (!root) return;
     root.innerHTML = "";
-    for (const group of REGION_GROUPS) {
+
+    const coreGrid = document.createElement("div");
+    coreGrid.className = "option-grid region-grid";
+    for (const code of CORE_REGIONS) {
+      const label = document.createElement("label");
+      label.className = "check-item";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.className = inputClass;
+      input.dataset.region = code;
+      input.checked = false;
+      appendRegionLabel(label, input, code);
+      if (includeJpWarn && code === "JP") {
+        const warn = document.createElement("span");
+        warn.className = "jp-warn-pill";
+        warn.textContent = "易屏蔽";
+        label.appendChild(warn);
+      }
+      coreGrid.appendChild(label);
+    }
+    root.appendChild(coreGrid);
+
+    const drawer = document.createElement("details");
+    drawer.className = "region-drawer";
+    const summary = document.createElement("summary");
+    const count = MORE_REGION_GROUPS.reduce((sum, g) => sum + g.codes.length, 0);
+    summary.innerHTML = `<span>更多国家 / 地区 (${count}) <span class="region-drawer-count" data-for="${inputClass}"></span></span><span class="summary-arrow">▶</span>`;
+    drawer.appendChild(summary);
+
+    const body = document.createElement("div");
+    body.className = "region-drawer-body";
+    for (const group of MORE_REGION_GROUPS) {
       const title = document.createElement("div");
       title.className = "group-title";
       title.textContent = group.title;
-      root.appendChild(title);
+      body.appendChild(title);
       const grid = document.createElement("div");
-      grid.className = "option-grid region-grid";
+      grid.className = "option-grid region-grid more-grid";
       for (const code of group.codes) {
-        const region = REGIONS[code];
         const label = document.createElement("label");
         label.className = "check-item";
         const input = document.createElement("input");
         input.type = "checkbox";
-        input.className = "loon-daily-region";
+        input.className = inputClass;
         input.dataset.region = code;
         input.checked = false;
         appendRegionLabel(label, input, code);
         grid.appendChild(label);
       }
-      root.appendChild(grid);
+      body.appendChild(grid);
     }
+    drawer.appendChild(body);
+    root.appendChild(drawer);
+  }
+
+  function updateRegionDrawerBadges() {
+    document.querySelectorAll(".region-drawer-count[data-for]").forEach(badge => {
+      const cls = badge.dataset.for;
+      const moreCodes = new Set(MORE_REGION_GROUPS.flatMap(g => g.codes));
+      const selectedMore = [...document.querySelectorAll(`.${cls}`)].filter(el => el.checked && moreCodes.has(el.dataset.region)).length;
+      badge.textContent = selectedMore ? `· 已选 ${selectedMore}` : "";
+    });
+  }
+
+  function renderLoonRegionOptions() {
+    if (!document.getElementById("loon-region-options")) return;
+    renderRegionPicker("loon-region-options", "loon-daily-region");
   }
 
   function renderRegionOptions() {
-    const root = document.getElementById("region-options");
-    root.innerHTML = "";
-    for (const group of REGION_GROUPS) {
-      const title = document.createElement("div");
-      title.className = "group-title";
-      title.textContent = group.title;
-      root.appendChild(title);
-      const grid = document.createElement("div");
-      grid.className = "option-grid region-grid";
-      for (const code of group.codes) {
-        const region = REGIONS[code];
-        const label = document.createElement("label");
-        label.className = "check-item";
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.className = "daily-region";
-        input.dataset.region = code;
-        input.checked = false;
-        appendRegionLabel(label, input, code);
-        grid.appendChild(label);
-      }
-      root.appendChild(grid);
-    }
+    if (!document.getElementById("region-options")) return;
+    renderRegionPicker("region-options", "daily-region");
   }
 
   function normalizeVersionManifest(data) {
@@ -375,7 +398,7 @@
     const list = document.getElementById(listId);
     if (!list) return null;
     if (list.querySelectorAll(`.${inputClass}`).length >= MAX_SELF_URLS) {
-      status.textContent = `自建订阅最多支持 ${MAX_SELF_URLS} 条链接`;
+      status.textContent = `每个来源最多支持 ${MAX_SELF_URLS} 条链接`;
       return null;
     }
     const row = document.createElement("div");
@@ -438,19 +461,12 @@
     for (const key of SOURCE_ORDER) {
       const meta = SOURCE_META[key];
       const enabled = document.getElementById(meta.enableId).checked;
-      if (key === "self") {
-        const urls = extractMultiUrls(".self-url-input");
-        sources[key] = {
-          enabled,
-          url: urls[0] || "",
-          ...(urls.length > 1 ? { urls } : {})
-        };
-      } else {
-        sources[key] = {
-          enabled,
-          url: document.getElementById(meta.urlId).value.trim()
-        };
-      }
+      const urls = extractMultiUrls(`.${meta.inputClass}`);
+      sources[key] = {
+        enabled,
+        url: urls[0] || "",
+        ...(urls.length > 1 ? { urls } : {})
+      };
     }
     const embyParsed = parsePrivateTargets(document.getElementById("emby-target").value);
     const plex = parsePlexConfig(
@@ -460,6 +476,7 @@
     const embySources = selectedValues(".emby-source", "source").filter(key => sources[key].enabled);
     const coreMode = normalizeCoreMode(document.getElementById("mihomo-core-mode")?.value);
     const aiIspOnly = document.getElementById("ai-isp-only")?.checked === true;
+    const embyExcludeJp = document.getElementById("emby-exclude-jp")?.checked === true;
     return {
       version: 3,
       profile_name: getProfileName(),
@@ -481,6 +498,7 @@
         targets: embyParsed.targets,
         sources: embySources,
         regions: selectedValues(".emby-region", "region"),
+        ...(embyExcludeJp ? { exclude_jp: true } : {}),
         invalid: embyParsed.invalid,
         plex
       }
@@ -493,18 +511,16 @@
     for (const key of enabled) {
       const urls = getSourceUrls(config.sources[key]);
       if (!urls.length) return `${SOURCE_META[key].label}已启用，请填写有效订阅链接`;
-      if (key === "self" && urls.length > MAX_SELF_URLS) return `自建订阅最多支持 ${MAX_SELF_URLS} 条链接`;
+      if (urls.length > MAX_SELF_URLS) return `${SOURCE_META[key].label}订阅最多支持 ${MAX_SELF_URLS} 条链接`;
       for (const u of urls) {
         if (!validUrl(u)) return urls.length === 1 ? `${SOURCE_META[key].label}已启用，请填写有效订阅链接` : `${SOURCE_META[key].label}包含无效订阅链接`;
       }
     }
     if (!config.daily_sources.length) return "日用节点至少选择一个已启用来源";
-    if (!config.daily_regions.length) return "日用节点至少选择一个地区";
     if (!config.ai_sources.length) return "AI 至少选择一个已启用来源";
     if (config.emby.invalid.length) return `Emby 播放线路格式无效：${config.emby.invalid[0]}`;
     if (config.emby.plex?.invalid) return config.emby.plex.invalid;
     if (config.emby.enabled && !config.emby.sources.length) return "Emby 至少选择一个已启用来源";
-    if (config.emby.enabled && !config.emby.regions.length) return "Emby 至少选择一个地区";
     return "";
   }
 
@@ -568,15 +584,6 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     return String(pattern || "").replace(/^\(\?i\)\(/, "").replace(/\)$/, "");
   }
 
-  function backupLargeTrafficRegionRegex(codes) {
-    const largeBody = regexBody(BACKUP_LARGE_TRAFFIC_REGEX);
-    const parts = codes
-      .map(code => REGIONS[code]?.regex || "")
-      .filter(Boolean)
-      .map(pattern => `(?:${regexBody(pattern)}).*(?:${largeBody})`);
-    return `(?i)(${parts.join("|")})`;
-  }
-
   const ISP_NODE_REGEX = "(?i)(?:ISP|静态|家宽|住宅)";
 
   function ispRegionRegex(regionRegex) {
@@ -589,10 +596,13 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     return `(?i)^(?=.*(?:${body}))(?!.*(?:ISP|静态|家宽|住宅))`;
   }
 
-  function mihomoEmbyRegex(codes) {
-    const regions = regexBody(combinedRegionRegex(codes));
-    const large = regexBody(BACKUP_LARGE_TRAFFIC_REGEX);
-    return `(?i)^(?=.*(?:${regions}))(?:(?!🛟 ).*|🛟 (?=.*(?:${large})).*)`;
+  function buildMihomoExcludeFilter({ excludeIsp = false, excludeJp = false } = {}) {
+    const parts = [];
+    if (excludeIsp) parts.push("ISP|静态|家宽|住宅");
+    if (excludeJp) parts.push(regexBody(REGIONS.JP.regex));
+    if (!parts.length) return "";
+    if (parts.length === 1) return excludeIsp ? ISP_NODE_REGEX : REGIONS.JP.regex;
+    return `(?i)(?:${parts.join("|")})`;
   }
 
   const AUTO_TEST_URL = "https://www.gstatic.com/generate_204";
@@ -613,7 +623,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     const aiProviders = selfFirst(config.ai_sources).flatMap(key => sourceProviderNames(config, key));
     const hasBackup = config.sources.backup.enabled;
     const aiIspOnly = config.ai_isp_only === true;
-    const dailyFilter = combinedRegionRegex(config.daily_regions);
+    const dailyFilter = config.daily_regions.length ? combinedRegionRegex(config.daily_regions) : "";
     const aiFilter = aiIspOnly ? ispRegionRegex(REGIONS.US.regex) : REGIONS.US.regex;
 
     const lines = [
@@ -631,7 +641,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       `    use:`
     );
     for (const name of dailyProviders) lines.push(`      - "${name}"`);
-    lines.push(`    filter: '${dailyFilter}'`);
+    if (dailyFilter) lines.push(`    filter: '${dailyFilter}'`);
     if (aiIspOnly) lines.push(`    exclude-filter: '${ISP_NODE_REGEX}'`);
 
     if (hasBackup) {
@@ -639,9 +649,9 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
         ``,
         `  - name: "🛟 备用节点"`,
         ...groupTypeLines(config.auto_select?.backup, config.fallback?.backup),
-        `    use:`,
-        `      - "备用"`
+        `    use:`
       );
+      for (const name of sourceProviderNames(config, "backup")) lines.push(`      - "${name}"`);
     }
 
     lines.push(
@@ -661,8 +671,9 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
         `    use:`
       );
       for (const name of selfFirst(config.emby.sources).flatMap(key => sourceProviderNames(config, key))) lines.push(`      - "${name}"`);
-      lines.push(`    filter: '${mihomoEmbyRegex(config.emby.regions)}'`);
-      if (aiIspOnly) lines.push(`    exclude-filter: '${ISP_NODE_REGEX}'`);
+      if (config.emby.regions?.length) lines.push(`    filter: '${combinedRegionRegex(config.emby.regions)}'`);
+      const embyExclude = buildMihomoExcludeFilter({ excludeIsp: aiIspOnly, excludeJp: config.emby.exclude_jp === true });
+      if (embyExclude) lines.push(`    exclude-filter: '${embyExclude}'`);
     }
 
     lines.push(
@@ -744,16 +755,17 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
 
   function syncSourceUi() {
     for (const key of SOURCE_ORDER) {
-      const enabled = document.getElementById(SOURCE_META[key].enableId).checked;
-      if (key === "self") {
-        document.querySelectorAll(".self-url-input,.remove-self-url").forEach(el => { el.disabled = !enabled; });
-        const addBtn = document.getElementById("add-self-url");
-        if (addBtn) addBtn.disabled = !enabled;
-      } else {
-        document.getElementById(SOURCE_META[key].urlId).disabled = !enabled;
-      }
+      const meta = SOURCE_META[key];
+      const enabled = document.getElementById(meta.enableId).checked;
+      document.getElementById(meta.boxId)?.classList.toggle("hidden", !enabled);
+      document.querySelectorAll(`.${meta.inputClass},.${meta.removeClass}`).forEach(el => { el.disabled = !enabled; });
+      const addBtn = document.getElementById(meta.addId);
+      if (addBtn) addBtn.disabled = !enabled;
       document.querySelectorAll(`[data-source="${key}"]`).forEach(el => { el.disabled = !enabled; });
     }
+    const backupEnabled = document.getElementById("enable-backup")?.checked === true;
+    document.getElementById("backup-strategy-card")?.classList.toggle("hidden", !backupEnabled);
+    updateRegionDrawerBadges();
     saveSelections();
   }
 
@@ -761,25 +773,30 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     currentLoonSelfSubUrl = "";
     if (loonSelfSubUrlInput) loonSelfSubUrlInput.value = "";
     if (copyLoonSelfSubButton) copyLoonSelfSubButton.disabled = true;
+    const fillBtn = document.getElementById("fill-mihomo-self-from-agg");
+    if (fillBtn) fillBtn.disabled = true;
   }
 
   async function createLoonSelfSubscription() {
     const urls = extractMultiUrls(".loon-self-url-input");
     if (!urls.length) { status.textContent = "请至少填写 1 条有效的自建订阅链接"; return; }
-    if (urls.length > MAX_SELF_URLS) { status.textContent = `自建聚合订阅最多支持 ${MAX_SELF_URLS} 条链接`; return; }
+    if (urls.length > MAX_SELF_URLS) { status.textContent = `聚合订阅最多支持 ${MAX_SELF_URLS} 条链接`; return; }
     for (const u of urls) {
-      if (!validUrl(u)) { status.textContent = "自建聚合订阅包含无效链接"; return; }
+      if (!validUrl(u)) { status.textContent = "聚合订阅包含无效链接"; return; }
     }
 
+    const profileName = document.getElementById("loon-self-profile-name")?.value || "自建";
     createLoonSelfSubButton.disabled = true;
     copyLoonSelfSubButton.disabled = true;
-    status.textContent = "正在生成自建聚合订阅链接…";
+    const fillBtn = document.getElementById("fill-mihomo-self-from-agg");
+    if (fillBtn) fillBtn.disabled = true;
+    status.textContent = "正在生成聚合订阅链接…";
 
     try {
       const response = await fetch(SELF_SUB_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ urls, profile_name: "自建" })
+        body: JSON.stringify({ urls, profile_name: profileName })
       });
       let data = {};
       try { data = await response.json(); } catch (_) {}
@@ -788,7 +805,8 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       currentLoonSelfSubUrl = data.subscription_url;
       loonSelfSubUrlInput.value = currentLoonSelfSubUrl;
       copyLoonSelfSubButton.disabled = false;
-      status.textContent = `自建聚合订阅已生成（合并 ${data.count || urls.length} 条上游）`;
+      if (fillBtn) fillBtn.disabled = false;
+      status.textContent = `聚合订阅已生成（合并 ${data.count || urls.length} 条上游）`;
     } catch (e) {
       resetLoonSelfSubResult();
       status.textContent = `生成聚合订阅失败：${e.message}`;
@@ -804,6 +822,8 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     if (!mihomoTemplate) { status.textContent = "模板尚未载入"; return; }
     try {
       output.value = renderMihomo(config);
+      const preview = document.getElementById("preview-drawer");
+      if (preview) preview.open = true;
       saveSelections();
       status.textContent = "Mihomo / Clash 配置已生成";
     } catch (e) {
@@ -856,6 +876,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     );
     const officeParsed = parseOfficeSsids(document.getElementById("loon-office-ssids")?.value || "");
     const aiIspOnly = document.getElementById("loon-ai-isp-only")?.checked === true;
+    const embyExcludeJp = document.getElementById("loon-emby-exclude-jp")?.checked === true;
     return {
       version: 2,
       profile_name: getProfileName(),
@@ -876,6 +897,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
         targets: embyParsed.targets,
         sources: selectedValues(".loon-emby-source", "source").filter(key => enabledSources.includes(key)),
         regions: selectedValues(".loon-emby-region", "region"),
+        ...(embyExcludeJp ? { exclude_jp: true } : {}),
         invalid: embyParsed.invalid,
         plex
       },
@@ -887,14 +909,28 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
   function validateLoonConfig(config) {
     if (!config.enabled_sources.length) return "Loon 至少启用一个节点来源";
     if (!config.daily_sources.length) return "Loon 日用节点至少选择一个已启用来源";
-    if (!config.daily_regions.length) return "Loon 日用节点至少选择一个地区";
     if (!config.ai_sources.length) return "Loon AI 至少选择一个已启用来源";
     if (config.emby.invalid.length) return `Loon Emby 播放线路格式无效：${config.emby.invalid[0]}`;
     if (config.emby.plex?.invalid) return config.emby.plex.invalid;
     if (config.office_ssids_invalid) return config.office_ssids_invalid;
     if (config.emby.enabled && !config.emby.sources.length) return "Loon Emby 至少选择一个已启用来源";
-    if (config.emby.enabled && !config.emby.regions.length) return "Loon Emby 至少选择一个地区";
     return "";
+  }
+
+  function buildLoonEmbyPattern(emby, aiIspOnly) {
+    const hasRegions = Array.isArray(emby?.regions) && emby.regions.length > 0;
+    const excludeParts = [];
+    if (aiIspOnly) excludeParts.push("ISP|静态|家宽|住宅");
+    if (emby?.exclude_jp === true) excludeParts.push(regexBody(REGIONS.JP.regex));
+    if (!hasRegions && !excludeParts.length) return ".*";
+    if (hasRegions && !excludeParts.length) return combinedRegionRegex(emby.regions);
+    if (!hasRegions) return `(?i)^(?!.*(?:${excludeParts.join("|")})).*`;
+    return `(?i)^(?=.*(?:${regexBody(combinedRegionRegex(emby.regions))}))(?!.*(?:${excludeParts.join("|")}))`;
+  }
+
+  function loonDailyAllFilterName(sourceKey, aiIspOnly) {
+    if (sourceKey === "backup" && aiIspOnly) return "备用 · 日用";
+    return `${SOURCE_META[sourceKey].label} · 全部`;
   }
 
   function buildLoonFilters(config) {
@@ -910,6 +946,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
         needed.set(`${sourceKey}:US`, [sourceKey, "US"]);
       }
     }
+    const dailyAllSources = new Set(config.daily_regions.length ? [] : config.daily_sources);
     const embyAllSources = new Set(config.emby?.enabled ? config.emby.sources : []);
     const aiSourceSet = new Set(config.ai_sources);
 
@@ -918,14 +955,13 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       if (!config.enabled_sources.includes(sourceKey)) continue;
       if (sourceKey === "backup") {
         lines.push(`备用 · 全部 = NameRegex,备用, FilterKey = ".*"`);
-        if (embyAllSources.has("backup")) {
-          lines.push(`备用 · Emby大流量 = NameRegex,备用, FilterKey = "${backupLargeTrafficRegionRegex(config.emby.regions)}"`);
-        }
-      } else if (embyAllSources.has(sourceKey)) {
-        const embyPattern = aiIspOnly
-          ? excludeIspRegionRegex(combinedRegionRegex(config.emby.regions))
-          : combinedRegionRegex(config.emby.regions);
-        lines.push(`${SOURCE_META[sourceKey].label} · 全部 = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${embyPattern}"`);
+      }
+      if (dailyAllSources.has(sourceKey) && (sourceKey !== "backup" || aiIspOnly)) {
+        const dailyAllPattern = aiIspOnly ? "(?i)^(?!.*(?:ISP|静态|家宽|住宅)).*" : ".*";
+        lines.push(`${loonDailyAllFilterName(sourceKey, aiIspOnly)} = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${dailyAllPattern}"`);
+      }
+      if (embyAllSources.has(sourceKey)) {
+        lines.push(`${SOURCE_META[sourceKey].label} · Emby = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${buildLoonEmbyPattern(config.emby, aiIspOnly)}"`);
       }
       for (const regionCode of Object.keys(REGIONS)) {
         if (!needed.has(`${sourceKey}:${regionCode}`)) continue;
@@ -939,7 +975,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     return lines.join("\n");
   }
 
-  const LOON_AUTO_SUFFIX = ",url = https://www.gstatic.com/generate_204,interval = 60";
+  const LOON_AUTO_SUFFIX = ",url = http://www.gstatic.com/generate_204,interval = 60";
 
   function loonGroup(auto, members, fallback = false) {
     const type = fallback ? "fallback" : auto ? "url-test" : "select";
@@ -956,14 +992,18 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
   }
 
   function buildLoonGroups(config) {
+    const aiIspOnly = config.ai_isp_only === true;
     const dailyFilters = [];
     for (const sourceKey of selfFirst(config.daily_sources)) {
-      for (const regionCode of config.daily_regions) {
-        dailyFilters.push(providerName(sourceKey, regionCode));
+      if (config.daily_regions.length) {
+        for (const regionCode of config.daily_regions) {
+          dailyFilters.push(providerName(sourceKey, regionCode));
+        }
+      } else {
+        dailyFilters.push(loonDailyAllFilterName(sourceKey, aiIspOnly));
       }
     }
 
-    const aiIspOnly = config.ai_isp_only === true;
     const aiFilters = selfFirst(config.ai_sources).map(sourceKey => `${providerName(sourceKey, "US")}${aiIspOnly ? " ISP" : ""}`);
     const hasBackup = config.enabled_sources.includes("backup");
     const globalItems = ["主力节点"];
@@ -983,7 +1023,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     );
 
     if (config.emby?.enabled) {
-      const embyFilters = selfFirst(config.emby.sources).map(sourceKey => sourceKey === "backup" ? "备用 · Emby大流量" : `${SOURCE_META[sourceKey].label} · 全部`);
+      const embyFilters = selfFirst(config.emby.sources).map(sourceKey => `${SOURCE_META[sourceKey].label} · Emby`);
       lines.push(`Emby = ${loonGroup(config.auto_select?.emby, embyFilters.join(","), config.fallback?.emby)},img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Media.png`);
     }
 
@@ -1082,6 +1122,8 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     document.querySelectorAll(".loon-daily-source,.loon-ai-source,.loon-emby-source").forEach(el => {
       el.disabled = !enabled.includes(el.dataset.source);
     });
+    document.getElementById("loon-backup-strategy-card")?.classList.toggle("hidden", !enabled.includes("backup"));
+    updateRegionDrawerBadges();
     saveLoonSelections();
     if (invalidate) invalidateLoonGeneration("Loon 选择已变更，请重新生成配置");
   }
@@ -1096,9 +1138,11 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       loonConfig = renderLoon(config);
       loonGeneratedFingerprint = loonFingerprint(config);
       output.value = loonConfig;
+      const preview = document.getElementById("preview-drawer");
+      if (preview) preview.open = true;
       importLoonButton.disabled = false;
       saveLoonSelections();
-      status.textContent = "Loon 配置已生成。下一步先导入配置，再到 Loon App 添加节点资源。";
+      status.textContent = "Loon 配置已生成。下一步点击「一键导入 Loon」或下载 .lcf。";
     } catch (e) {
       invalidateLoonGeneration();
       status.textContent = e.message;
@@ -1203,26 +1247,64 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
   importLoonButton.addEventListener("click", importLoon);
   document.getElementById("copy-loon").addEventListener("click", () => copyText(loonConfig, "Loon 配置已复制"));
   document.getElementById("download-loon").addEventListener("click", () => downloadText(loonConfig, getProfileName() + ".lcf"));
-  document.getElementById("add-self-url")?.addEventListener("click", () => {
-    const show = document.getElementById("show-urls")?.checked === true;
-    const input = appendMultiUrlRow("self-url-list", "self-url-input", "remove-self-url", "粘贴另一台自建 Clash / Mihomo 订阅链接", show);
-    if (input) {
-      input.disabled = !document.getElementById("enable-self")?.checked;
-      input.focus();
-    }
-  });
+  for (const key of SOURCE_ORDER) {
+    const meta = SOURCE_META[key];
+    document.getElementById(meta.addId)?.addEventListener("click", () => {
+      const show = document.getElementById("show-urls")?.checked === true;
+      const input = appendMultiUrlRow(meta.listId, meta.inputClass, meta.removeClass, meta.placeholder, show);
+      if (input) {
+        input.disabled = !document.getElementById(meta.enableId)?.checked;
+        input.focus();
+      }
+    });
+    bindMultiUrlPaste(meta.listId, meta.inputClass, meta.removeClass, meta.placeholder, "show-urls");
+  }
   document.getElementById("add-loon-self-url")?.addEventListener("click", () => {
     const show = document.getElementById("show-loon-self-urls")?.checked === true;
-    const input = appendMultiUrlRow("loon-self-url-list", "loon-self-url-input", "remove-loon-self-url", "粘贴另一台自建 3x-ui 通用订阅链接", show);
+    const input = appendMultiUrlRow("loon-self-url-list", "loon-self-url-input", "remove-loon-self-url", "粘贴另一条 3x-ui 通用订阅链接", show);
     if (input) {
       resetLoonSelfSubResult();
       input.focus();
     }
   });
-  bindMultiUrlPaste("self-url-list", "self-url-input", "remove-self-url", "粘贴另一台自建 Clash / Mihomo 订阅链接", "show-urls");
-  bindMultiUrlPaste("loon-self-url-list", "loon-self-url-input", "remove-loon-self-url", "粘贴另一台自建 3x-ui 通用订阅链接", "show-loon-self-urls", resetLoonSelfSubResult);
+  bindMultiUrlPaste("loon-self-url-list", "loon-self-url-input", "remove-loon-self-url", "粘贴另一条 3x-ui 通用订阅链接", "show-loon-self-urls", resetLoonSelfSubResult);
   createLoonSelfSubButton?.addEventListener("click", createLoonSelfSubscription);
-  copyLoonSelfSubButton?.addEventListener("click", () => copyText(currentLoonSelfSubUrl, "自建聚合订阅链接已复制"));
+  copyLoonSelfSubButton?.addEventListener("click", () => copyText(currentLoonSelfSubUrl, "聚合订阅链接已复制"));
+  document.getElementById("fill-mihomo-self-from-agg")?.addEventListener("click", () => {
+    if (!currentLoonSelfSubUrl) return;
+    const enableSelf = document.getElementById("enable-self");
+    if (enableSelf) enableSelf.checked = true;
+    const selfList = document.getElementById("self-url-list");
+    if (selfList) {
+      const rows = [...selfList.querySelectorAll(".multi-url-row")];
+      rows.slice(1).forEach(r => r.remove());
+    }
+    const selfUrlInput = document.getElementById("self-url");
+    if (selfUrlInput) selfUrlInput.value = currentLoonSelfSubUrl;
+    syncSourceUi();
+    status.textContent = "已将聚合订阅填入上方「自建」框";
+  });
+
+  function updateModeBadges() {
+    for (const prefix of ["", "loon-"]) {
+      for (const key of ["daily", "backup", "ai", "emby"]) {
+        const badge = document.getElementById(`mode-badge-${prefix}${key}`);
+        if (!badge) continue;
+        const auto = document.getElementById(`${prefix}auto-${key}`)?.checked === true;
+        const fb = document.getElementById(`${prefix}fallback-${key}`)?.checked === true;
+        badge.classList.remove("is-auto", "is-fallback");
+        if (auto) {
+          badge.textContent = "当前：自动测速";
+          badge.classList.add("is-auto");
+        } else if (fb) {
+          badge.textContent = "当前：故障转移";
+          badge.classList.add("is-fallback");
+        } else {
+          badge.textContent = "当前：手动选择";
+        }
+      }
+    }
+  }
 
   function bindGroupModeSwitches(prefix = "") {
     for (const key of ["daily", "backup", "ai", "emby"]) {
@@ -1230,6 +1312,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
         const input = document.getElementById(prefix + mode + "-" + key);
         input.addEventListener("change", () => {
           if (input.checked) document.getElementById(prefix + (mode === "auto" ? "fallback" : "auto") + "-" + key).checked = false;
+          if (typeof updateModeBadges === "function") updateModeBadges();
           if (!prefix) {
             currentSubscriptionUrl = "";
             subscriptionUrlInput.value = "";
@@ -1242,6 +1325,8 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
   }
   bindGroupModeSwitches();
   bindGroupModeSwitches("loon-");
+  updateModeBadges();
+  updateRegionDrawerBadges();
   document.getElementById("mihomo-core-mode")?.addEventListener("change", () => {
     currentSubscriptionUrl = "";
     subscriptionUrlInput.value = "";
@@ -1271,12 +1356,14 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     invalidateLoonGeneration("Loon 节点选择方式已变更，请重新生成配置");
   }));
   document.getElementById("loon-select-all-regions").addEventListener("click", () => {
-    document.querySelectorAll(".loon-daily-region").forEach(el => { el.checked = true; });
+    document.querySelectorAll(".loon-daily-region").forEach(el => { el.checked = CORE_REGIONS.includes(el.dataset.region); });
+    updateRegionDrawerBadges();
     saveLoonSelections();
     invalidateLoonGeneration("Loon 地区选择已变更，请重新生成配置");
   });
   document.getElementById("loon-clear-regions").addEventListener("click", () => {
     document.querySelectorAll(".loon-daily-region").forEach(el => { el.checked = false; });
+    updateRegionDrawerBadges();
     saveLoonSelections();
     invalidateLoonGeneration("Loon 地区选择已变更，请重新生成配置");
   });
@@ -1284,8 +1371,7 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
   document.getElementById("show-urls").addEventListener("change", e => {
     const t = e.target.checked ? "text" : "password";
     for (const key of SOURCE_ORDER) {
-      if (key === "self") document.querySelectorAll(".self-url-input").forEach(el => { el.type = t; });
-      else document.getElementById(SOURCE_META[key].urlId).type = t;
+      document.querySelectorAll(`.${SOURCE_META[key].inputClass}`).forEach(el => { el.type = t; });
     }
   });
   document.getElementById("show-loon-self-urls")?.addEventListener("change", e => {
@@ -1320,14 +1406,36 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
     invalidateLoonGeneration("Loon 公司 Wi-Fi 设置已变更，请重新生成配置");
   });
   for (const key of SOURCE_ORDER) document.getElementById(SOURCE_META[key].enableId).addEventListener("change", syncSourceUi);
-  document.querySelectorAll(".daily-source,.daily-region,.ai-source,.emby-source").forEach(el => el.addEventListener("change", () => window.saveSelections()));
+  document.querySelectorAll(".daily-source,.daily-region,.ai-source,.emby-source").forEach(el => el.addEventListener("change", () => {
+    updateRegionDrawerBadges();
+    window.saveSelections();
+  }));
+  document.querySelectorAll(".loon-daily-region").forEach(el => el.addEventListener("change", () => {
+    updateRegionDrawerBadges();
+  }));
   document.querySelectorAll("#auto-backup,#auto-daily,#auto-ai,#auto-emby,#fallback-backup,#fallback-daily,#fallback-ai,#fallback-emby").forEach(el => el.addEventListener("change", () => window.saveSelections()));
   document.getElementById("select-all-regions").addEventListener("click", () => {
-    document.querySelectorAll(".daily-region").forEach(el => { el.checked = true; }); saveSelections();
+    document.querySelectorAll(".daily-region").forEach(el => { el.checked = CORE_REGIONS.includes(el.dataset.region); });
+    updateRegionDrawerBadges();
+    saveSelections();
   });
   document.getElementById("clear-regions").addEventListener("click", () => {
-    document.querySelectorAll(".daily-region").forEach(el => { el.checked = false; }); saveSelections();
+    document.querySelectorAll(".daily-region").forEach(el => { el.checked = false; });
+    updateRegionDrawerBadges();
+    saveSelections();
   });
+
+  function placeAggDrawer(isMihomo) {
+    const drawer = document.getElementById("self-agg-drawer");
+    const slot = document.getElementById(isMihomo ? "mihomo-agg-slot" : "loon-agg-slot");
+    const fillBtn = document.getElementById("fill-mihomo-self-from-agg");
+    if (drawer && slot && drawer.parentElement !== slot) {
+      slot.appendChild(drawer);
+    }
+    if (drawer) drawer.open = !isMihomo;
+    if (fillBtn) fillBtn.classList.toggle("hidden", !isMihomo);
+  }
+  placeAggDrawer(true);
 
   document.querySelectorAll(".tab").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1336,7 +1444,10 @@ function realityProviderOverrideLines(prefix = "", includeExpr = true) {
       const isMihomo = btn.dataset.tab === "mihomo";
       document.getElementById("mihomo-panel").classList.toggle("hidden", !isMihomo);
       document.getElementById("loon-panel").classList.toggle("hidden", isMihomo);
+      placeAggDrawer(isMihomo);
       output.value = "";
+      const preview = document.getElementById("preview-drawer");
+      if (preview) preview.open = false;
       status.textContent = isMihomo ? "Mihomo / Clash" : "Loon";
     });
   });

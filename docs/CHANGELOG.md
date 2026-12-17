@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-17 · Builder 极简重构、Loon `http://` 测速兼容与 Emby 排除日本（Mihomo v24 / Loon v39）
+
+- **Loon GUI 编辑策略组兼容修复**：将 `loon/template.lcf`、`loon/Primus-Loon.lcf` 的 `proxy-test-url` 与 `LOON_AUTO_SUFFIX` 由 `https://www.gstatic.com/generate_204` 改为 `http://www.gstatic.com/generate_204`，解决 Loon App 内编辑策略组类型时提示「不支持 https」无法保存的问题（Mihomo 仍保持 `https://`）。
+- **Builder 界面重构（四步紧凑布局）**：
+  - 顶部精简为配置名称 + `Mihomo / Clash | Loon` 切换；第一步整合来源多链接（`机场` / `自建` / `备用` 全部支持 `+ 添加一条`）及上移的「多台节点聚合订阅工具」（Loon 模式默认展开，Mihomo 支持一键填入自建框）。
+  - 核心地区首屏精简为 5 个高频国家（港 / 台 / 新 / 日 / 美，移除首屏英国），其余 16 个国家收进「更多国家 / 地区」折叠抽屉；日用地区与 Emby 地区改为**可选**（不选默认包含全部地区）。
+  - 策略组保持默认手动选择（仅展示 `url-test` / `fallback` 两个互斥开关并附带实时状态徽标）。
+  - 第三步统一收拢 `Emby / Plex`、Loon `办公分流 SSID`、Mihomo `内核兼容模式` 为折叠抽屉；第四步折叠 Config Preview 并在生成后自动展开。
+- **Emby 规则简化与排除日本**：移除 `BACKUP_LARGE_TRAFFIC_REGEX`（「备用大流量」）硬编码正则，所有来源统一处理；新增可选 `emby.exclude_jp`（排除日本节点，并与 `ai_isp_only` 兼容组合）。
+- **版本与部署**：升级 Mihomo 至 v24、Loon 至 v39，更新 `cloudflare/primus-config.js`（`X-Primus-Worker-Revision: 2026-12-builder-v2-http-probe`）；合并 `main` 前先部署新版 Cloudflare Worker。
+
 ## 2026-12-15 · 修复 Mihomo 在内置精简 GEOSITE.dat 客户端的兼容性（Mihomo v23）
 
 - 将 Mihomo 模板中的 MetaCubeX 细分规则（`AI`、`Telegram`、`TelegramIP`、`DouYin`、`XiaoHongShu`、`SpeedtestInternational`）由本地 `GEOSITE` / `GEOIP` 查找改为通过 jsDelivr CDN 拉取 MetaCubeX `meta` 分支 `rule-providers`（`proxy: DIRECT`），修复 FlClash 等客户端因内置精简 `GEOSITE.dat` 缺少 `douyin` 等分类导致配置加载失败的问题。

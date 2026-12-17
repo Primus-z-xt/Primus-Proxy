@@ -21,8 +21,9 @@
       --accent-2: #8d65ff;
       --accent-soft: rgba(105,87,245,.10);
       --success: #15966d;
+      --warn: #d97706;
+      --warn-soft: rgba(217,119,6,.10);
       --shadow: 0 18px 55px rgba(35,34,70,.09);
-      --radius: 22px;
     }
     * { box-sizing: border-box; }
     html { min-height: 100%; }
@@ -31,8 +32,8 @@
       min-height: 100vh;
       color: var(--text);
       background:
-        radial-gradient(circle at 14% -5%, rgba(122,97,255,.22), transparent 31rem),
-        radial-gradient(circle at 92% 6%, rgba(71,167,255,.16), transparent 28rem),
+        radial-gradient(circle at 14% -5%, rgba(122,97,255,.20), transparent 31rem),
+        radial-gradient(circle at 92% 6%, rgba(71,167,255,.15), transparent 28rem),
         linear-gradient(180deg,#fafbff 0%,var(--bg) 48%,#f6f7fb 100%);
     }
     body::before {
@@ -40,60 +41,70 @@
       position: fixed;
       inset: 0;
       pointer-events: none;
-      opacity: .24;
+      opacity: .22;
       background-image: linear-gradient(rgba(80,75,130,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(80,75,130,.035) 1px, transparent 1px);
       background-size: 34px 34px;
       mask-image: linear-gradient(to bottom, black, transparent 78%);
     }
-    button,input,textarea { font: inherit; }
+    button,input,textarea,select { font: inherit; }
     button { -webkit-tap-highlight-color: transparent; }
-    .wrap { width: min(1040px, calc(100% - 30px)); margin: 0 auto; padding: 34px 0 64px; position: relative; z-index: 1; }
+    .wrap { width: min(1000px, calc(100% - 28px)); margin: 0 auto; padding: 26px 0 56px; position: relative; z-index: 1; }
     .hero {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 18px;
-      margin: 2px 4px 22px;
+      gap: 16px;
+      margin: 2px 4px 16px;
+      flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 15px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
     .brand-mark {
-      width: 52px; height: 52px; border-radius: 17px;
+      width: 46px; height: 46px; border-radius: 15px;
       display: grid; place-items: center;
-      color: white; font-size: 22px; font-weight: 800; letter-spacing: -.04em;
+      color: white; font-size: 20px; font-weight: 800; letter-spacing: -.04em;
       background: linear-gradient(145deg,var(--accent),var(--accent-2));
-      box-shadow: 0 12px 30px rgba(105,87,245,.28), inset 0 1px rgba(255,255,255,.3);
+      box-shadow: 0 10px 26px rgba(105,87,245,.26), inset 0 1px rgba(255,255,255,.3);
     }
-    h1 { margin: 0; font-size: clamp(28px,4vw,38px); line-height: 1.08; letter-spacing: -.035em; }
-    .sub { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
-    .version-stack { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    h1 { margin: 0; font-size: clamp(24px,3.6vw,32px); line-height: 1.1; letter-spacing: -.03em; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+    .hero-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .version-stack { display: flex; flex-wrap: wrap; gap: 8px; }
     .version-badge {
-      padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px;
-      background: rgba(255,255,255,.65); backdrop-filter: blur(12px);
+      padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(255,255,255,.70); backdrop-filter: blur(12px);
       color: var(--muted); font-size: 12px; font-weight: 700;
     }
     .version-badge strong { color: var(--text); }
     .card {
       background: var(--surface);
       border: 1px solid rgba(255,255,255,.68);
-      border-radius: 28px;
+      border-radius: 26px;
       padding: 20px;
       box-shadow: var(--shadow);
       backdrop-filter: blur(20px);
     }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; margin-bottom: 16px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--line);
+    }
+    .profile-inline { display: flex; align-items: center; gap: 9px; flex: 1 1 240px; }
+    .profile-inline label { margin: 0; font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .profile-inline input { max-width: 220px; padding: 8px 11px; border-radius: 10px; font-size: 13.5px; font-weight: 600; }
     .tabs {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      padding: 5px; margin-bottom: 18px;
-      border-radius: 16px; background: rgba(107,106,130,.08);
-      border: 1px solid var(--line);
+      display: inline-grid; grid-template-columns: 1fr 1fr; gap: 5px;
+      padding: 4px; border-radius: 14px;
+      background: rgba(107,106,130,.08); border: 1px solid var(--line);
+      min-width: 250px;
     }
     .tab, button {
-      border: 0; border-radius: 11px; padding: 11px 15px; cursor: pointer;
-      transition: transform .16s ease, box-shadow .16s ease, background .16s ease, opacity .16s ease;
+      border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease, opacity .15s ease;
     }
-    .tab { background: transparent; color: var(--muted); font-weight: 700; }
+    .tab { background: transparent; color: var(--muted); font-weight: 700; font-size: 13.5px; }
     .tab.active {
       color: var(--text); background: var(--surface-strong);
-      box-shadow: 0 5px 18px rgba(30,31,50,.08);
+      box-shadow: 0 4px 14px rgba(30,31,50,.08);
     }
     button:hover:not(:disabled) { transform: translateY(-1px); }
     button:active:not(:disabled) { transform: translateY(0); }
@@ -101,249 +112,240 @@
     button.primary {
       color: #fff; font-weight: 750;
       background: linear-gradient(135deg,var(--accent),var(--accent-2));
-      box-shadow: 0 8px 22px rgba(105,87,245,.20);
+      box-shadow: 0 8px 20px rgba(105,87,245,.20);
     }
     button.secondary {
       color: var(--text); font-weight: 650;
       border: 1px solid var(--line); background: var(--surface-strong);
     }
-    button.mini { padding: 7px 10px; font-size: 12px; border-radius: 9px; }
-    .panel { animation: enter .22s ease; }
-    @keyframes enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-    .subcard {
-      position: relative; overflow: hidden;
-      border: 1px solid var(--line); border-radius: 18px;
-      padding: 17px; margin: 13px 0;
-      background: linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.45));
+    button.mini { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .panel { animation: enter .2s ease; }
+    @keyframes enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .step-section { margin: 18px 0; }
+    .step-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin: 0 2px 10px; flex-wrap: wrap;
     }
-    h3 { margin: 0 0 12px; font-size: 16px; letter-spacing: -.012em; }
+    .step-title { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 999px;
+      display: grid; place-items: center; font-size: 12px; font-weight: 800;
+      color: #fff; background: linear-gradient(135deg,var(--accent),var(--accent-2));
+    }
+
+    .subcard {
+      position: relative;
+      border: 1px solid var(--line); border-radius: 18px;
+      padding: 16px; margin: 11px 0;
+      background: linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.48));
+    }
+    h3 { margin: 0; font-size: 15.5px; letter-spacing: -.012em; }
     .card-head {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; flex-wrap: wrap; margin: 0 0 12px;
+      gap: 8px; flex-wrap: wrap; margin: 0 0 11px;
     }
-    .card-head h3, .card-head label { margin: 0; }
+    .card-head-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .tag {
       display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; letter-spacing: .02em; white-space: nowrap;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
     }
-    .tag-required {
-      color: var(--accent); background: var(--accent-soft);
-      border: 1px solid rgba(105,87,245,.22);
+    .tag-required { color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(105,87,245,.22); }
+    .tag-optional { color: var(--muted); background: rgba(111,114,128,.10); border: 1px solid var(--line); }
+    .tag-warn { color: var(--warn); background: var(--warn-soft); border: 1px solid rgba(217,119,6,.22); }
+    .mode-badge {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      background: rgba(111,114,128,.09); border: 1px solid var(--line);
     }
-    .tag-optional {
-      color: var(--muted); background: rgba(111,114,128,.10);
-      border: 1px solid var(--line);
-    }
-    label { display: block; font-weight: 650; margin: 12px 0 6px; }
+    .mode-badge.is-auto { color: var(--accent); background: var(--accent-soft); border-color: rgba(105,87,245,.22); }
+    .mode-badge.is-fallback { color: var(--success); background: rgba(21,150,109,.10); border-color: rgba(21,150,109,.24); }
+
+    label { display: block; font-weight: 650; margin: 11px 0 5px; font-size: 13.5px; }
     input, select, textarea {
       width: 100%; border: 1px solid var(--line); color: var(--text);
-      background: rgba(255,255,255,.86);
-      outline: none;
-      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+      background: rgba(255,255,255,.88); outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
     }
-    input, select { padding: 11px 13px; border-radius: 11px; }
+    input, select { padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
     input:focus, select:focus, textarea:focus {
       border-color: rgba(105,87,245,.55);
-      box-shadow: 0 0 0 4px var(--accent-soft);
+      box-shadow: 0 0 0 3px var(--accent-soft);
       background: var(--surface-strong);
     }
     input:disabled, select:disabled { opacity: .46; }
     textarea {
-      min-height: 390px; padding: 15px; border-radius: 16px;
+      min-height: 360px; padding: 14px; border-radius: 14px;
       font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-      font-size: 12.5px; line-height: 1.58; resize: vertical;
+      font-size: 12.5px; line-height: 1.55; resize: vertical;
       background: #11131a; color: #dfe4f2; border-color: rgba(255,255,255,.06);
     }
     textarea:focus { background: #11131a; color: #dfe4f2; }
-    .source-row {
-      display: grid; grid-template-columns: 118px 1fr; gap: 11px;
-      align-items: center; margin: 10px 0;
+
+    .source-box {
+      margin: 10px 0 0; padding: 12px; border-radius: 13px;
+      border: 1px solid var(--line); background: rgba(255,255,255,.55);
     }
-    .source-row.source-row-multi { align-items: start; }
-    .source-row.source-row-multi .source-title { padding-top: 10px; }
+    .source-box-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700;
+    }
     .multi-url-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .multi-url-list { display: flex; flex-direction: column; gap: 8px; }
     .multi-url-row { display: flex; align-items: center; gap: 8px; }
     .multi-url-row input { flex: 1 1 auto; min-width: 0; }
     .multi-url-stack .inline-actions { margin: 0; }
-    .source-title,.show-row,.check-item { display: flex; align-items: center; gap: 8px; }
-    .source-title { margin: 0; }
-    .source-title input[type="checkbox"],
+
+    .show-row, .check-item { display: flex; align-items: center; gap: 8px; }
     .show-row input[type="checkbox"],
     .check-item input[type="checkbox"] {
-      appearance: none;
-      -webkit-appearance: none;
-      width: 22px;
-      height: 18px;
-      min-width: 22px;
-      margin: 0;
-      padding: 0;
-      border: 1.5px solid #b7bbc7;
-      border-radius: 6px;
+      appearance: none; -webkit-appearance: none;
+      width: 20px; height: 17px; min-width: 20px;
+      margin: 0; padding: 0;
+      border: 1.5px solid #b7bbc7; border-radius: 5px;
       background: rgba(255,255,255,.94);
-      position: relative;
-      cursor: pointer;
-      box-shadow: none;
-      transition: background .15s ease,border-color .15s ease,box-shadow .15s ease,transform .15s ease;
+      position: relative; cursor: pointer;
+      transition: background .15s ease,border-color .15s ease,box-shadow .15s ease;
     }
-    .source-title input[type="checkbox"]::after,
     .show-row input[type="checkbox"]::after,
     .check-item input[type="checkbox"]::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 13px;
-      height: 10px;
-      background:
-        center / 13px 10px no-repeat
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 10'%3E%3Cpath d='M1.6 5.1 5 8.3 11.2 1.8' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-      transform: translate(-50%,-50%) scale(.55);
-      opacity: 0;
-      transition: transform .14s ease,opacity .14s ease;
-      pointer-events: none;
+      content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 9px;
+      background: center / 12px 9px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 10'%3E%3Cpath d='M1.6 5.1 5 8.3 11.2 1.8' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      transform: translate(-50%,-50%) scale(.55); opacity: 0;
+      transition: transform .13s ease,opacity .13s ease; pointer-events: none;
     }
-    .source-title input[type="checkbox"]:checked,
     .show-row input[type="checkbox"]:checked,
     .check-item input[type="checkbox"]:checked {
       border-color: var(--accent);
       background: linear-gradient(145deg,var(--accent),var(--accent-2));
-      box-shadow: 0 2px 7px rgba(105,87,245,.18);
+      box-shadow: 0 2px 6px rgba(105,87,245,.18);
     }
-    .source-title input[type="checkbox"]:checked::after,
     .show-row input[type="checkbox"]:checked::after,
     .check-item input[type="checkbox"]:checked::after {
-      transform: translate(-50%,-50%) scale(1);
-      opacity: 1;
+      transform: translate(-50%,-50%) scale(1); opacity: 1;
     }
-    .source-title input[type="checkbox"]:focus-visible,
-    .show-row input[type="checkbox"]:focus-visible,
-    .check-item input[type="checkbox"]:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
-    .show-row { width: fit-content; margin: 11px 0 0; font-size: 13px; color: var(--muted); }
-    .hint { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
-    .group-title { margin: 15px 0 8px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .show-row { width: fit-content; margin: 9px 0 0; font-size: 13px; color: var(--muted); font-weight: 600; cursor: pointer; }
+    .mode-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 6px; }
+    .mode-row .show-row { margin: 0; color: var(--text); }
+
+    .hint { margin: 7px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.58; }
+    .group-title { margin: 13px 0 7px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
     .option-grid { display: grid; gap: 8px; }
-    .source-grid {
-      grid-template-columns: repeat(3,minmax(132px,180px));
-      justify-content: start;
-      align-items: stretch;
-    }
-    .region-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .source-grid { grid-template-columns: repeat(3,minmax(120px,170px)); justify-content: start; align-items: stretch; }
+    .region-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+    .region-grid.more-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
     .region-grid .check-item { min-width: 0; white-space: nowrap; }
-    .region-flag {
-      width: 20px; min-width: 20px; height: 16px;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 17px; line-height: 1;
-    }
-    .region-flag-img {
-      width: 20px; height: 15px; display: block; object-fit: cover;
-      border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.06);
-    }
+    .region-flag { width: 20px; min-width: 20px; height: 15px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; }
+    .region-flag-img { width: 20px; height: 15px; display: block; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
     .region-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .jp-warn-pill {
+      margin-left: auto; padding: 1px 6px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; color: var(--warn); background: var(--warn-soft);
+    }
     .check-item {
-      margin: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px;
-      min-height: 40px; background: rgba(255,255,255,.55); font-size: 13px; font-weight: 650;
-      transition: .16s ease; cursor: pointer;
+      margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
+      min-height: 38px; background: rgba(255,255,255,.58); font-size: 13px; font-weight: 650;
+      transition: .15s ease; cursor: pointer;
     }
     .check-item:has(input:checked) {
-      color: var(--accent); border-color: rgba(105,87,245,.25);
-      background: var(--accent-soft);
+      color: var(--accent); border-color: rgba(105,87,245,.26); background: var(--accent-soft);
     }
     .check-item:has(input:disabled) { opacity: .45; cursor: not-allowed; }
     .inline-actions,.actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .inline-actions { margin: 6px 0 8px; }
-    .actions { margin: 15px 0; }
+    .actions { margin: 13px 0; }
     .fixed {
-      display: inline-flex; align-items: center;
-      padding: 9px 12px; border: 1px solid rgba(105,87,245,.18);
-      border-radius: 11px; color: var(--accent); background: var(--accent-soft); font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 12px; border: 1px solid rgba(105,87,245,.18);
+      border-radius: 10px; color: var(--accent); background: var(--accent-soft); font-size: 13px; font-weight: 700;
     }
+
+    details.drawer {
+      border: 1px solid var(--line); border-radius: 16px;
+      margin: 10px 0; background: rgba(255,255,255,.55);
+      overflow: hidden;
+    }
+    details.drawer > summary {
+      list-style: none; cursor: pointer; padding: 12px 15px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-weight: 700; font-size: 14px; user-select: none;
+    }
+    details.drawer > summary::-webkit-details-marker { display: none; }
+    .summary-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .summary-arrow { font-size: 12px; color: var(--muted); transition: transform .18s ease; }
+    details.drawer[open] > summary .summary-arrow { transform: rotate(90deg); }
+    .drawer-body { padding: 0 15px 15px; border-top: 1px solid var(--line); }
+
+    details.region-drawer {
+      margin-top: 9px; border: 1px dashed var(--line); border-radius: 12px;
+      background: rgba(255,255,255,.36);
+    }
+    details.region-drawer > summary {
+      list-style: none; cursor: pointer; padding: 8px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 700; color: var(--muted); user-select: none;
+    }
+    details.region-drawer > summary::-webkit-details-marker { display: none; }
+    .region-drawer-body { padding: 4px 12px 12px; }
+
     .subscription-box {
-      margin-top: 16px; padding: 17px;
-      border: 1px solid rgba(105,87,245,.14);
-      border-radius: 18px; background: linear-gradient(145deg,rgba(105,87,245,.07),rgba(71,167,255,.045));
+      margin-top: 14px; padding: 15px;
+      border: 1px solid rgba(105,87,245,.15);
+      border-radius: 16px; background: linear-gradient(145deg,rgba(105,87,245,.07),rgba(71,167,255,.045));
     }
     .subscription-box .actions { margin-top: 0; }
     .status-wrap {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      margin: 18px 2px 8px;
+      margin: 14px 2px 8px; flex-wrap: wrap;
     }
-    .preview-title { font-size: 12px; color: var(--muted); font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
     .status {
       min-height: 24px; display: inline-flex; align-items: center;
-      padding: 5px 9px; border-radius: 999px;
-      color: var(--success); background: rgba(21,150,109,.08);
-      font-size: 11px; font-weight: 700;
+      padding: 5px 10px; border-radius: 999px;
+      color: var(--success); background: rgba(21,150,109,.09);
+      font-size: 12px; font-weight: 700;
     }
     .hidden { display: none !important; }
     .privacy-note {
       display: flex; gap: 8px; align-items: flex-start;
-      margin: 13px 2px 0; color: var(--muted); font-size: 11.5px; line-height: 1.55;
-    }
-    @media (max-width: 1199px) and (min-width: 801px) {
-      .region-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+      margin: 12px 2px 0; color: var(--muted); font-size: 11.5px; line-height: 1.55;
     }
     @media (max-width: 800px) {
-      .region-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      .source-grid {
-        grid-template-columns: repeat(2,minmax(0,1fr));
-        justify-content: stretch;
-      }
+      .region-grid, .region-grid.more-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .source-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
     }
     @media (max-width: 700px) {
-      .wrap { width: min(100% - 20px,1040px); padding-top: 18px; }
-      .hero { align-items: flex-start; flex-direction: column; margin-bottom: 15px; }
-      .version-stack { justify-content: flex-start; }
-      .brand-mark { width: 46px; height: 46px; border-radius: 14px; }
-      .card { padding: 12px; border-radius: 22px; }
-      .subcard,.subscription-box { padding: 14px; border-radius: 15px; }
-      .source-row { grid-template-columns: 1fr; gap: 4px; }
-      .actions button { flex: 1 1 160px; }
-      textarea { min-height: 320px; }
-
-      /* Mobile selection controls: same rounded-rectangle language, slightly larger touch target. */
+      .wrap { width: min(100% - 18px,1000px); padding-top: 16px; }
+      .card { padding: 13px; border-radius: 20px; }
+      .subcard,.subscription-box { padding: 13px; border-radius: 14px; }
+      .tabs { width: 100%; }
+      .profile-inline { width: 100%; }
+      .profile-inline input { max-width: none; flex: 1; }
+      .actions button { flex: 1 1 150px; }
+      textarea { min-height: 300px; }
       .check-item input[type="checkbox"],
-      .source-title input[type="checkbox"],
-      .show-row input[type="checkbox"] {
-        width: 24px;
-        height: 20px;
-        min-width: 24px;
-        border-radius: 7px;
-      }
+      .show-row input[type="checkbox"] { width: 22px; height: 19px; min-width: 22px; }
     }
     @media (max-width: 420px) {
-      .region-grid { grid-template-columns: 1fr; }
       .source-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      .check-item { padding-left: 10px; padding-right: 10px; }
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0d0f15; --surface: rgba(24,26,35,.84); --surface-strong: #20232e; --surface-soft: #181b23;
-        --text: #f2f3f7; --muted: #989cab; --line: rgba(255,255,255,.09); --accent-soft: rgba(126,105,255,.15);
-        --shadow: 0 22px 60px rgba(0,0,0,.25);
+        --bg: #0d0f15; --surface: rgba(24,26,35,.86); --surface-strong: #20232e; --surface-soft: #181b23;
+        --text: #f2f3f7; --muted: #989cab; --line: rgba(255,255,255,.09); --accent-soft: rgba(126,105,255,.16);
+        --shadow: 0 22px 60px rgba(0,0,0,.28);
       }
       body { background: radial-gradient(circle at 12% -5%,rgba(111,87,245,.23),transparent 31rem),radial-gradient(circle at 92% 5%,rgba(47,125,255,.12),transparent 28rem),#0d0f15; }
       .version-badge { background: rgba(28,30,40,.72); }
       .card { border-color: rgba(255,255,255,.07); }
-      .subcard { background: linear-gradient(180deg,rgba(31,34,45,.82),rgba(25,28,37,.72)); }
-      input { background: rgba(30,33,43,.9); }
+      .subcard, details.drawer { background: linear-gradient(180deg,rgba(31,34,45,.82),rgba(25,28,37,.72)); }
+      .source-box, details.region-drawer { background: rgba(22,25,34,.72); }
+      input, select { background: rgba(30,33,43,.9); }
       .check-item { background: rgba(34,37,48,.72); }
-      .tag-optional { background: rgba(255,255,255,.07); }
+      .tag-optional, .mode-badge { background: rgba(255,255,255,.07); }
       .check-item input[type="checkbox"],
-      .source-title input[type="checkbox"],
-      .show-row input[type="checkbox"] {
-        background: #20232d;
-        border-color: #656a78;
-      }
+      .show-row input[type="checkbox"] { background: #20232d; border-color: #656a78; }
       .check-item input[type="checkbox"]:checked,
-      .source-title input[type="checkbox"]:checked,
-      .show-row input[type="checkbox"]:checked {
-        background: linear-gradient(145deg,var(--accent),var(--accent-2));
-        border-color: var(--accent);
-      }
+      .show-row input[type="checkbox"]:checked { background: linear-gradient(145deg,var(--accent),var(--accent-2)); border-color: var(--accent); }
       button.secondary { background: #242733; }
     }
   </style>
@@ -355,361 +357,481 @@
         <div class="brand-mark">P</div>
         <div>
           <h1>Primus Proxy</h1>
-          <p class="sub">一个入口，维护 Mihomo / Clash 与 Loon 的日用代理配置。</p>
+          <p class="sub">极简配置生成器 · 支持 Mihomo / Clash 与 Loon</p>
         </div>
       </div>
-      <div class="version-stack">
-        <span class="version-badge"><strong>Mihomo</strong> <span id="mihomo-version">v—</span></span>
-        <span class="version-badge"><strong>Loon</strong> <span id="loon-version">v—</span></span>
+      <div class="hero-right">
+        <div class="version-stack">
+          <span class="version-badge"><strong>Mihomo</strong> <span id="mihomo-version">v—</span></span>
+          <span class="version-badge"><strong>Loon</strong> <span id="loon-version">v—</span></span>
+        </div>
       </div>
     </header>
 
     <section class="card">
-      <div class="subcard">
-        <div class="card-head">
+      <div class="topbar">
+        <div class="profile-inline">
           <label for="profile-name">配置名称</label>
-          <span class="tag tag-optional">可选 · 默认 Primus</span>
+          <input id="profile-name" type="text" value="Primus" maxlength="64" placeholder="Primus" autocomplete="off">
         </div>
-        <input id="profile-name" type="text" value="Primus" maxlength="64" placeholder="Primus" autocomplete="off">
-        <p class="hint">默认为 Primus，可自定义；留空恢复默认。用于下载文件和订阅导入名称。</p>
-      </div>
-      <div class="tabs">
-        <button class="tab active" data-tab="mihomo">Mihomo / Clash</button>
-        <button class="tab" data-tab="loon">Loon</button>
+        <div class="tabs">
+          <button class="tab active" data-tab="mihomo">Mihomo / Clash</button>
+          <button class="tab" data-tab="loon">Loon</button>
+        </div>
       </div>
 
+      <!-- ==================== MIHOMO PANEL ==================== -->
       <div id="mihomo-panel" class="panel">
-        <div class="subcard">
-          <div class="card-head">
-            <h3>节点来源</h3>
-            <span class="tag tag-required">必选 · 至少 1 项</span>
+        <div class="step-section">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">1</span>节点来源</div>
+            <span class="tag tag-required">必选 · 至少启用 1 项</span>
           </div>
-          <p class="sub">所有选项初始关闭，请按需选择来源、地区和策略后生成；各卡片已标注必选或可选，后续保留您主动保存的选择。</p>
-          <div class="source-row">
-            <label class="source-title"><input id="enable-airport" type="checkbox">机场</label>
-            <input id="airport-url" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴机场 Clash / Mihomo 订阅链接">
-          </div>
-          <div class="source-row source-row-multi">
-            <label class="source-title"><input id="enable-self" type="checkbox">自建</label>
-            <div class="multi-url-stack">
-              <div id="self-url-list" class="multi-url-list">
-                <div class="multi-url-row">
-                  <input id="self-url" class="self-url-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴自建 Clash / Mihomo 订阅链接（支持多台）">
+          <div class="subcard">
+            <div class="card-head">
+              <h3>勾选要使用的节点来源</h3>
+              <label class="show-row" style="margin:0"><input id="show-urls" type="checkbox">显示链接明文</label>
+            </div>
+            <div class="option-grid source-grid">
+              <label class="check-item"><input id="enable-airport" type="checkbox">机场</label>
+              <label class="check-item"><input id="enable-self" type="checkbox">自建</label>
+              <label class="check-item"><input id="enable-backup" type="checkbox">备用</label>
+            </div>
+
+            <div id="source-box-airport" class="source-box hidden">
+              <div class="source-box-head">
+                <span>机场订阅链接</span>
+                <span class="tag tag-optional">支持多条 · 自动命名 机场-1, 机场-2</span>
+              </div>
+              <div class="multi-url-stack">
+                <div id="airport-url-list" class="multi-url-list">
+                  <div class="multi-url-row">
+                    <input id="airport-url" class="airport-url-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴机场 Clash / Mihomo 订阅链接">
+                  </div>
+                </div>
+                <div class="inline-actions">
+                  <button id="add-airport-url" type="button" class="secondary mini">+ 添加一条</button>
                 </div>
               </div>
-              <div class="inline-actions">
-                <button id="add-self-url" type="button" class="secondary mini">+ 添加一条自建订阅</button>
+            </div>
+
+            <div id="source-box-self" class="source-box hidden">
+              <div class="source-box-head">
+                <span>自建订阅链接</span>
+                <span class="tag tag-optional">支持多台 · 自动命名 自建-1, 自建-2</span>
+              </div>
+              <div class="multi-url-stack">
+                <div id="self-url-list" class="multi-url-list">
+                  <div class="multi-url-row">
+                    <input id="self-url" class="self-url-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴自建 Clash / Mihomo 订阅链接（支持多台）">
+                  </div>
+                </div>
+                <div class="inline-actions">
+                  <button id="add-self-url" type="button" class="secondary mini">+ 添加一条</button>
+                </div>
               </div>
             </div>
+
+            <div id="source-box-backup" class="source-box hidden">
+              <div class="source-box-head">
+                <span>备用订阅链接</span>
+                <span class="tag tag-optional">支持多条 · 自动命名 备用-1, 备用-2</span>
+              </div>
+              <div class="multi-url-stack">
+                <div id="backup-url-list" class="multi-url-list">
+                  <div class="multi-url-row">
+                    <input id="backup-url" class="backup-url-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴备用 Clash / Mihomo 订阅链接">
+                  </div>
+                </div>
+                <div class="inline-actions">
+                  <button id="add-backup-url" type="button" class="secondary mini">+ 添加一条</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="hint">勾选对应来源后展开链接输入框；支持多条链接自动编号。真实订阅 URL 不会写入浏览器本地存储。</p>
           </div>
-          <div class="source-row">
-            <label class="source-title"><input id="enable-backup" type="checkbox">备用</label>
-            <input id="backup-url" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴备用 Clash / Mihomo 订阅链接">
+
+          <div id="mihomo-agg-slot">
+            <details id="self-agg-drawer" class="drawer">
+              <summary>
+                <span class="summary-left"><span class="summary-arrow">▶</span>🔗 多台节点聚合订阅工具 <span class="tag tag-optional">可选 · 多台合并为 1 条通用订阅</span></span>
+              </summary>
+              <div class="drawer-body">
+                <p class="hint">有多台自建 VPS（如搬瓦工 + DMIT）或多条节点订阅时，粘贴各台 3x-ui 通用订阅链接即可生成 1 条聚合订阅。在 Loon 中添加节点资源并把名称设为下方选择的资源名即可。</p>
+                <label for="loon-self-profile-name">Loon 资源名称</label>
+                <select id="loon-self-profile-name" style="max-width:220px;">
+                  <option value="自建">自建</option>
+                  <option value="机场">机场</option>
+                  <option value="备用">备用</option>
+                </select>
+                <div class="multi-url-stack" style="margin-top:10px;">
+                  <div id="loon-self-url-list" class="multi-url-list">
+                    <div class="multi-url-row">
+                      <input id="loon-self-url" class="loon-self-url-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 3x-ui 通用订阅链接">
+                    </div>
+                  </div>
+                  <div class="inline-actions">
+                    <button id="add-loon-self-url" type="button" class="secondary mini">+ 添加一条</button>
+                  </div>
+                </div>
+                <label class="show-row"><input id="show-loon-self-urls" type="checkbox">显示订阅链接</label>
+                <div class="actions">
+                  <button id="create-loon-self-sub" type="button" class="primary">生成聚合订阅</button>
+                  <button id="copy-loon-self-sub" type="button" class="secondary" disabled>复制聚合链接</button>
+                  <button id="fill-mihomo-self-from-agg" type="button" class="secondary" disabled>一键填入上方自建框</button>
+                </div>
+                <label for="loon-self-sub-url">聚合订阅链接</label>
+                <input id="loon-self-sub-url" type="text" readonly placeholder="生成后会显示在这里">
+              </div>
+            </details>
           </div>
-          <label class="show-row"><input id="show-urls" type="checkbox">显示订阅链接</label>
-          <p class="hint">取消某个来源后，该订阅链接可以留空。选择状态会保存在当前浏览器，但真实订阅 URL 不会写入本地存储。</p>
         </div>
 
-        <div class="subcard">
-          <div class="card-head">
-            <h3>🛟 备用节点</h3>
-            <span class="tag tag-optional">可选 · 启用备用时生效</span>
+        <div class="step-section">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">2</span>核心策略</div>
+            <span class="tag tag-optional">各策略组不勾选测速/切换即默认「手动选择」</span>
           </div>
-          <p class="hint">仅在启用「备用」来源时生成该策略组。</p>
-          <div class="group-title">节点切换策略 · 可选（默认手动）</div>
-          <label class="show-row"><input id="auto-backup" type="checkbox">自动选择最快节点（url-test）</label>
-          <label class="show-row"><input id="fallback-backup" type="checkbox">故障自动切换（fallback）</label>
-          <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
+
+          <div class="subcard">
+            <div class="card-head">
+              <h3>🚀 日用节点</h3>
+              <div class="card-head-badges">
+                <span id="mode-badge-daily" class="mode-badge">当前：手动选择</span>
+                <span class="tag tag-required">必选</span>
+              </div>
+            </div>
+            <div class="group-title">来源 · 至少选 1 项</div>
+            <div class="option-grid source-grid">
+              <label class="check-item"><input class="daily-source" data-source="airport" type="checkbox">机场</label>
+              <label class="check-item"><input class="daily-source" data-source="self" type="checkbox">自建</label>
+              <label class="check-item"><input class="daily-source" data-source="backup" type="checkbox">备用</label>
+            </div>
+            <div class="group-title">节点选择方式 · 不勾选默认手动选择</div>
+            <div class="mode-row">
+              <label class="show-row"><input id="auto-daily" type="checkbox">自动测速最快（url-test）</label>
+              <label class="show-row"><input id="fallback-daily" type="checkbox">故障自动切换（fallback）</label>
+            </div>
+            <div class="group-title">地区 · 可选（不勾选 = 包含全部地区）</div>
+            <div class="inline-actions">
+              <button id="select-all-regions" type="button" class="secondary mini">常用 5 区</button>
+              <button id="clear-regions" type="button" class="secondary mini">清空（全部地区）</button>
+            </div>
+            <div id="region-options"></div>
+          </div>
+
+          <div id="backup-strategy-card" class="subcard hidden">
+            <div class="card-head">
+              <h3>🛟 备用节点</h3>
+              <div class="card-head-badges">
+                <span id="mode-badge-backup" class="mode-badge">当前：手动选择</span>
+                <span class="tag tag-optional">启用备用时生效</span>
+              </div>
+            </div>
+            <div class="group-title">节点选择方式 · 不勾选默认手动选择</div>
+            <div class="mode-row">
+              <label class="show-row"><input id="auto-backup" type="checkbox">自动测速最快（url-test）</label>
+              <label class="show-row"><input id="fallback-backup" type="checkbox">故障自动切换（fallback）</label>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div class="card-head">
+              <h3>🤖 AI</h3>
+              <div class="card-head-badges">
+                <span id="mode-badge-ai" class="mode-badge">当前：手动选择</span>
+                <span class="tag tag-required">必选</span>
+              </div>
+            </div>
+            <div class="group-title">地区</div>
+            <div class="fixed"><span class="region-flag" data-code="US" data-emoji="🇺🇸">🇺🇸</span><span>美国 · 固定</span></div>
+            <div class="group-title">来源 · 至少选 1 项</div>
+            <div class="option-grid source-grid">
+              <label class="check-item"><input class="ai-source" data-source="airport" type="checkbox">机场</label>
+              <label class="check-item"><input class="ai-source" data-source="self" type="checkbox">自建</label>
+              <label class="check-item"><input class="ai-source" data-source="backup" type="checkbox">备用</label>
+            </div>
+            <div class="group-title">静态 IP 节点分流 · 可选</div>
+            <label class="show-row"><input id="ai-isp-only" type="checkbox">日用 / Emby 排除静态 IP 节点，AI 仅使用静态 IP 节点</label>
+            <div class="group-title">节点选择方式 · 不勾选默认手动选择</div>
+            <div class="mode-row">
+              <label class="show-row"><input id="auto-ai" type="checkbox">自动测速最快（url-test）</label>
+              <label class="show-row"><input id="fallback-ai" type="checkbox">故障自动切换（fallback）</label>
+            </div>
+          </div>
         </div>
 
-        <div class="subcard">
-          <div class="card-head">
-            <h3>🚀 日用节点</h3>
-            <span class="tag tag-required">必选</span>
+        <div class="step-section">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">3</span>可选高级设置</div>
+            <span class="tag tag-optional">按需展开</span>
           </div>
-          <div class="group-title">来源 · 至少选 1 项</div>
-          <div class="option-grid source-grid">
-            <label class="check-item"><input class="daily-source" data-source="airport" type="checkbox">机场</label>
-            <label class="check-item"><input class="daily-source" data-source="self" type="checkbox">自建</label>
-            <label class="check-item"><input class="daily-source" data-source="backup" type="checkbox">备用</label>
-          </div>
-          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
-          <label class="show-row"><input id="auto-daily" type="checkbox">自动选择最快节点（url-test）</label>
-          <label class="show-row"><input id="fallback-daily" type="checkbox">故障自动切换（fallback）</label>
-          <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-          <div class="group-title">地区 · 必选（可多选）</div>
-          <div class="inline-actions">
-            <button id="select-all-regions" type="button" class="secondary mini">全选</button>
-            <button id="clear-regions" type="button" class="secondary mini">清空</button>
-          </div>
-          <div id="region-options"></div>
+
+          <details class="drawer">
+            <summary>
+              <span class="summary-left"><span class="summary-arrow">▶</span>📺 Emby / Plex 私有媒体分流 <span id="mode-badge-emby" class="mode-badge">当前：手动选择</span></span>
+              <span class="tag tag-optional">可选 · 不填则跳过</span>
+            </summary>
+            <div class="drawer-body">
+              <p class="hint">不填私有 Emby / Plex 线路时不生成独立 Emby 分组。填写后不会保存到浏览器本地存储，仅生成远程订阅时保存到 KV。</p>
+              <label for="emby-target">私有播放线路</label>
+              <input id="emby-target" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 Emby 播放地址，例如 https://example.com:443">
+              <label class="show-row"><input id="show-emby-target" type="checkbox">显示线路</label>
+              <div class="group-title">Plex 固定源站 · 可选</div>
+              <label for="plex-domain">Plex 域名</label>
+              <input id="plex-domain" type="text" autocomplete="off" spellcheck="false" placeholder="例如 plex.example.com">
+              <label for="plex-origin-ip">Plex 源 IP</label>
+              <input id="plex-origin-ip" type="password" autocomplete="off" spellcheck="false" placeholder="例如 1.2.3.4">
+              <label class="show-row"><input id="show-plex-origin-ip" type="checkbox">显示源 IP</label>
+              <div class="group-title">来源 · 启用 Emby 时必选</div>
+              <div class="option-grid source-grid">
+                <label class="check-item"><input class="emby-source" data-source="airport" type="checkbox">机场</label>
+                <label class="check-item"><input class="emby-source" data-source="self" type="checkbox">自建</label>
+                <label class="check-item"><input class="emby-source" data-source="backup" type="checkbox">备用</label>
+              </div>
+              <div class="group-title">节点选择方式 · 不勾选默认手动选择</div>
+              <div class="mode-row">
+                <label class="show-row"><input id="auto-emby" type="checkbox">自动测速最快（url-test）</label>
+                <label class="show-row"><input id="fallback-emby" type="checkbox">故障自动切换（fallback）</label>
+              </div>
+              <div class="group-title">地区与屏蔽过滤 · 可选（不勾选地区 = 全部地区）</div>
+              <label class="show-row" style="color:var(--text)"><input id="emby-exclude-jp" type="checkbox">排除日本节点（屏蔽日本 IP 的 Emby 服必选）</label>
+              <div class="inline-actions" style="margin-top:8px;">
+                <button id="emby-non-jp-regions" type="button" class="secondary mini">常用非日区 (港台新美)</button>
+                <button id="emby-clear-regions" type="button" class="secondary mini">清空（全部地区）</button>
+              </div>
+              <div id="emby-region-options"></div>
+            </div>
+          </details>
+
+          <details class="drawer">
+            <summary>
+              <span class="summary-left"><span class="summary-arrow">▶</span>⚙️ 内核兼容模式</span>
+              <span class="tag tag-optional">默认自动适配</span>
+            </summary>
+            <div class="drawer-body">
+              <label for="mihomo-core-mode">目标内核</label>
+              <select id="mihomo-core-mode">
+                <option value="auto">自动兼容（远程自动识别 FlClash Concord / Mihomo；本地按 Mihomo 生成）</option>
+                <option value="concord">FlClash 新内核 (Concord) / 通用兼容（不含 override-expr）</option>
+                <option value="mihomo">原生 Mihomo 内核 (v1.19.29+，强制含 override-expr)</option>
+              </select>
+              <p class="hint">同一条远程订阅默认根据客户端 User-Agent 自动适配；也可在订阅链接末尾手动附加 <code>?core=concord</code> 或 <code>?core=mihomo</code>。</p>
+            </div>
+          </details>
         </div>
 
-        <div class="subcard">
-          <div class="card-head">
-            <h3>🤖 AI</h3>
-            <span class="tag tag-required">必选</span>
+        <div class="step-section">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">4</span>生成与导入</div>
           </div>
-          <div class="group-title">地区</div>
-          <div class="fixed"><span class="region-flag" data-code="US" data-emoji="🇺🇸">🇺🇸</span><span>美国 · 固定</span></div>
-          <div class="group-title">来源 · 至少选 1 项</div>
-          <div class="option-grid source-grid">
-            <label class="check-item"><input class="ai-source" data-source="airport" type="checkbox">机场</label>
-            <label class="check-item"><input class="ai-source" data-source="self" type="checkbox">自建</label>
-            <label class="check-item"><input class="ai-source" data-source="backup" type="checkbox">备用</label>
-          </div>
-          <div class="group-title">静态 IP 节点分流 · 可选</div>
-          <label class="show-row"><input id="ai-isp-only" type="checkbox">日用 / Emby 排除静态 IP 节点，AI 仅使用静态 IP 节点</label>
-          <p class="hint">按节点名含 ISP / 静态 / 家宽 / 住宅 识别；适合同时拥有「高速直连节点」与「静态住宅 IP 节点」的自建方案。</p>
-          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
-          <label class="show-row"><input id="auto-ai" type="checkbox">自动选择最快节点（url-test）</label>
-          <label class="show-row"><input id="fallback-ai" type="checkbox">故障自动切换（fallback）</label>
-          <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-        </div>
-
-        <div class="subcard">
-          <div class="card-head">
-            <h3>📺 Emby</h3>
-            <span class="tag tag-optional">可选 · 不填则跳过</span>
-          </div>
-          <p class="hint">整张卡片均为可选；不填私有 Emby / Plex 线路时不生成独立 Emby 分组（内置 Emby 规则自动兜底）。填写后线路不会写入 GitHub，也不会保存到浏览器本地存储；只有生成远程订阅时才会随配置保存到你的私有 KV。</p>
-          <label for="emby-target">私有播放线路</label>
-          <input id="emby-target" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 Emby 播放地址，例如 https://example.com:443">
-          <label class="show-row"><input id="show-emby-target" type="checkbox">显示线路</label>
-          <div class="group-title">Plex 固定源站 · 可选</div>
-          <p class="hint">Plex 直接复用本 Emby 策略组，不新增 Plex 分组。填写域名与源 IP 后，会固定解析到源站并由 Emby 当前选择的节点访问；这两项不会保存到浏览器本地存储。</p>
-          <label for="plex-domain">Plex 域名</label>
-          <input id="plex-domain" type="text" autocomplete="off" spellcheck="false" placeholder="例如 plex.example.com">
-          <label for="plex-origin-ip">Plex 源 IP</label>
-          <input id="plex-origin-ip" type="password" autocomplete="off" spellcheck="false" placeholder="例如 1.2.3.4">
-          <label class="show-row"><input id="show-plex-origin-ip" type="checkbox">显示源 IP</label>
-          <div class="group-title">来源 · 启用 Emby 时必选</div>
-          <div class="option-grid source-grid">
-            <label class="check-item"><input class="emby-source" data-source="airport" type="checkbox">机场</label>
-            <label class="check-item"><input class="emby-source" data-source="self" type="checkbox">自建</label>
-            <label class="check-item"><input class="emby-source" data-source="backup" type="checkbox">备用</label>
-          </div>
-          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
-          <label class="show-row"><input id="auto-emby" type="checkbox">自动选择最快节点（url-test）</label>
-          <label class="show-row"><input id="fallback-emby" type="checkbox">故障自动切换（fallback）</label>
-          <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-          <div class="group-title">地区 · 启用 Emby 时必选（可多选）</div>
-          <div class="inline-actions">
-            <button id="emby-select-all-regions" type="button" class="secondary mini">全选</button>
-            <button id="emby-clear-regions" type="button" class="secondary mini">清空</button>
-          </div>
-          <div id="emby-region-options"></div>
-        </div>
-
-        <div class="subcard">
-          <div class="card-head">
-            <h3>内核兼容模式</h3>
-            <span class="tag tag-optional">可选 · 默认自动适配</span>
-          </div>
-          <label for="mihomo-core-mode">目标内核</label>
-          <select id="mihomo-core-mode">
-            <option value="auto">自动兼容（远程自动识别 FlClash Concord / Mihomo；本地按 Mihomo 生成）</option>
-            <option value="concord">FlClash 新内核 (Concord) / 通用兼容（不含 override-expr）</option>
-            <option value="mihomo">原生 Mihomo 内核 (v1.19.29+，强制含 override-expr)</option>
-          </select>
-          <p class="hint">同一条远程订阅默认根据客户端 User-Agent 自动适配；也可在订阅链接末尾手动附加 <code>?core=concord</code> 或 <code>?core=mihomo</code> 强制指定。</p>
-        </div>
-
-        <div class="actions">
-          <button id="generate" class="primary">生成配置</button>
-          <button id="copy" class="secondary">复制 YAML</button>
-          <button id="download" class="secondary">下载 YAML 配置</button>
-        </div>
-
-        <div class="subscription-box">
-          <div class="card-head">
-            <h3>私有订阅</h3>
-            <span class="tag tag-optional">可选 · 仅跨设备/自动更新需要</span>
-          </div>
-          <p class="hint">需要跨设备或在 Mihomo / Clash 客户端中自动更新时再生成。上游地址和策略选择会提交到 Primus 配置后端并保存到 KV。</p>
           <div class="actions">
-            <button id="create-subscription" class="primary">生成订阅链接</button>
-            <button id="copy-subscription" class="secondary" disabled>复制订阅链接</button>
-            <button id="import-clash" class="secondary" disabled>一键导入 Mihomo / Clash 客户端</button>
+            <button id="generate" class="primary">生成配置</button>
+            <button id="copy" class="secondary">复制 YAML</button>
+            <button id="download" class="secondary">下载 YAML 配置</button>
           </div>
-          <label for="subscription-url">Primus 订阅链接</label>
-          <input id="subscription-url" type="text" readonly placeholder="生成后会显示在这里">
-          <p class="hint">订阅链接本身等同于密钥，请勿公开分享。</p>
+          <div class="subscription-box">
+            <div class="card-head">
+              <h3>私有订阅（跨设备 / 自动更新）</h3>
+              <span class="tag tag-optional">保存到私有 KV</span>
+            </div>
+            <div class="actions">
+              <button id="create-subscription" class="primary">生成订阅链接</button>
+              <button id="copy-subscription" class="secondary" disabled>复制订阅链接</button>
+              <button id="import-clash" class="secondary" disabled>一键导入客户端</button>
+            </div>
+            <label for="subscription-url">Primus 订阅链接</label>
+            <input id="subscription-url" type="text" readonly placeholder="生成后会显示在这里">
+            <p class="hint">订阅链接本身等同于密钥，请勿公开分享。</p>
+          </div>
         </div>
       </div>
 
+      <!-- ==================== LOON PANEL ==================== -->
       <div id="loon-panel" class="panel hidden">
-        <div class="subcard">
-          <h3>使用顺序</h3>
-          <p class="hint"><strong>选择来源与地区 → 生成 Loon 配置 → 一键导入配置 → 最后在 Loon App 内添加节点订阅资源。</strong></p>
-          <p class="hint">节点 URL 不写入配置文件。你在 Loon 中添加的资源名称必须严格叫：<strong>机场 / 自建 / 备用</strong>。</p>
+        <div class="step-section">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">1</span>节点来源</div>
+            <span class="tag tag-required">必选 · 至少启用 1 项</span>
+          </div>
+          <div class="subcard">
+            <div class="card-head">
+              <h3>勾选要使用的节点来源</h3>
+              <span class="tag tag-optional">在 Loon App 内资源名严格叫：机场 / 自建 / 备用</span>
+            </div>
+            <div class="option-grid source-grid">
+              <label class="check-item"><input id="loon-enable-airport" class="loon-enabled-source" data-source="airport" type="checkbox">机场</label>
+              <label class="check-item"><input id="loon-enable-self" class="loon-enabled-source" data-source="self" type="checkbox">自建</label>
+              <label class="check-item"><input id="loon-enable-backup" class="loon-enabled-source" data-source="backup" type="checkbox">备用</label>
+            </div>
+            <p class="hint">使用顺序：先生成并导入本配置，再到 Loon App 添加节点资源（支持下方聚合工具）。</p>
+          </div>
+
+          <div id="loon-agg-slot"></div>
         </div>
 
-        <div class="subcard">
-          <div class="card-head">
-            <h3>节点来源</h3>
-            <span class="tag tag-required">必选 · 至少 1 项</span>
+        <div class="step-section">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">2</span>核心策略</div>
+            <span class="tag tag-optional">各策略组不勾选测速/切换即默认「手动选择」</span>
           </div>
-          <div class="option-grid source-grid">
-            <label class="check-item"><input id="loon-enable-airport" class="loon-enabled-source" data-source="airport" type="checkbox">机场</label>
-            <label class="check-item"><input id="loon-enable-self" class="loon-enabled-source" data-source="self" type="checkbox">自建</label>
-            <label class="check-item"><input id="loon-enable-backup" class="loon-enabled-source" data-source="backup" type="checkbox">备用</label>
-          </div>
-        </div>
 
-        <div class="subcard">
-          <div class="card-head">
-            <h3>🛟 备用节点</h3>
-            <span class="tag tag-optional">可选 · 启用备用时生效</span>
-          </div>
-          <p class="hint">仅在启用「备用」来源时生成该策略组。</p>
-          <div class="group-title">节点切换策略 · 可选（默认手动）</div>
-          <label class="show-row"><input id="loon-auto-backup" type="checkbox">自动选择最快节点（url-test）</label>
-          <label class="show-row"><input id="loon-fallback-backup" type="checkbox">故障自动切换（fallback）</label>
-          <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-        </div>
-
-        <div class="subcard">
-          <div class="card-head">
-            <h3>🚀 日用节点</h3>
-            <span class="tag tag-required">必选</span>
-          </div>
-          <div class="group-title">来源 · 至少选 1 项</div>
-          <div class="option-grid source-grid">
-            <label class="check-item"><input class="loon-daily-source" data-source="airport" type="checkbox">机场</label>
-            <label class="check-item"><input class="loon-daily-source" data-source="self" type="checkbox">自建</label>
-            <label class="check-item"><input class="loon-daily-source" data-source="backup" type="checkbox">备用</label>
-          </div>
-          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
-          <label class="show-row"><input id="loon-auto-daily" type="checkbox">自动选择最快节点（url-test）</label>
-          <label class="show-row"><input id="loon-fallback-daily" type="checkbox">故障自动切换（fallback）</label>
-          <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-          <div class="group-title">地区 · 必选（可多选）</div>
-          <div class="inline-actions">
-            <button id="loon-select-all-regions" type="button" class="secondary mini">全选</button>
-            <button id="loon-clear-regions" type="button" class="secondary mini">清空</button>
-          </div>
-          <div id="loon-region-options"></div>
-        </div>
-
-        <div class="subcard">
-          <div class="card-head">
-            <h3>🤖 AI</h3>
-            <span class="tag tag-required">必选</span>
-          </div>
-          <div class="group-title">地区</div>
-          <div class="fixed"><span class="region-flag" data-code="US" data-emoji="🇺🇸">🇺🇸</span><span>美国 · 固定</span></div>
-          <div class="group-title">来源 · 至少选 1 项</div>
-          <div class="option-grid source-grid">
-            <label class="check-item"><input class="loon-ai-source" data-source="airport" type="checkbox">机场</label>
-            <label class="check-item"><input class="loon-ai-source" data-source="self" type="checkbox">自建</label>
-            <label class="check-item"><input class="loon-ai-source" data-source="backup" type="checkbox">备用</label>
-          </div>
-          <div class="group-title">静态 IP 节点分流 · 可选</div>
-          <label class="show-row"><input id="loon-ai-isp-only" type="checkbox">日用 / Emby 排除静态 IP 节点，AI 仅使用静态 IP 节点</label>
-          <p class="hint">按节点名含 ISP / 静态 / 家宽 / 住宅 识别；适合同时拥有「高速直连节点」与「静态住宅 IP 节点」的自建方案。</p>
-          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
-          <label class="show-row"><input id="loon-auto-ai" type="checkbox">自动选择最快节点（url-test）</label>
-          <label class="show-row"><input id="loon-fallback-ai" type="checkbox">故障自动切换（fallback）</label>
-          <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-        </div>
-
-        <div class="subcard">
-          <div class="card-head">
-            <h3>📺 Emby</h3>
-            <span class="tag tag-optional">可选 · 不填则跳过</span>
-          </div>
-          <p class="hint">整张卡片均为可选；不填私有 Emby / Plex 线路时不生成独立 Emby 分组（内置 Emby 规则自动兜底）。填写后线路不会写入 GitHub，也不会保存到浏览器本地存储；生成 Loon 私有配置链接时才会保存到你的私有 KV。</p>
-          <label for="loon-emby-target">私有播放线路</label>
-          <input id="loon-emby-target" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 Emby 播放地址，例如 https://example.com:443">
-          <label class="show-row"><input id="show-loon-emby-target" type="checkbox">显示线路</label>
-          <div class="group-title">Plex 固定源站 · 可选</div>
-          <p class="hint">Plex 直接复用本 Emby 策略组，不新增 Plex 分组。填写域名与源 IP 后，会固定解析到源站并由 Emby 当前选择的节点访问；这两项不会保存到浏览器本地存储。</p>
-          <label for="loon-plex-domain">Plex 域名</label>
-          <input id="loon-plex-domain" type="text" autocomplete="off" spellcheck="false" placeholder="例如 plex.example.com">
-          <label for="loon-plex-origin-ip">Plex 源 IP</label>
-          <input id="loon-plex-origin-ip" type="password" autocomplete="off" spellcheck="false" placeholder="例如 1.2.3.4">
-          <label class="show-row"><input id="show-loon-plex-origin-ip" type="checkbox">显示源 IP</label>
-          <div class="group-title">来源 · 启用 Emby 时必选</div>
-          <div class="option-grid source-grid">
-            <label class="check-item"><input class="loon-emby-source" data-source="airport" type="checkbox">机场</label>
-            <label class="check-item"><input class="loon-emby-source" data-source="self" type="checkbox">自建</label>
-            <label class="check-item"><input class="loon-emby-source" data-source="backup" type="checkbox">备用</label>
-          </div>
-          <div class="group-title">自动测速 / 故障切换 · 可选（默认手动）</div>
-          <label class="show-row"><input id="loon-auto-emby" type="checkbox">自动选择最快节点（url-test）</label>
-          <label class="show-row"><input id="loon-fallback-emby" type="checkbox">故障自动切换（fallback）</label>
-          <p class="hint">两项均默认关闭，开启其中一项会关闭另一项。fallback 按现有节点顺序选择首个可用节点。</p>
-          <div class="group-title">地区 · 启用 Emby 时必选（可多选）</div>
-          <div class="inline-actions">
-            <button id="loon-emby-select-all-regions" type="button" class="secondary mini">全选</button>
-            <button id="loon-emby-clear-regions" type="button" class="secondary mini">清空</button>
-          </div>
-          <div id="loon-emby-region-options"></div>
-        </div>
-
-        <div class="subcard">
-          <div class="card-head">
-            <h3>🏢 办公分流 · 公司 Wi-Fi</h3>
-            <span class="tag tag-optional">可选 · 留空保持手动</span>
-          </div>
-          <p class="hint">填写公司 Wi-Fi 名称（SSID）后，Loon 的「办公分流」会自动切换为 <code>ssid</code> 策略组：连上公司 Wi-Fi 自动走代理，蜂窝流量与其他 Wi-Fi 自动直连；留空保持手动选择。多个 Wi-Fi 用英文逗号或换行分隔，不会写入 GitHub 或浏览器本地存储（iOS 需授予 Loon 定位权限以读取 SSID）。</p>
-          <label for="loon-office-ssids">公司 Wi-Fi 名称（SSID）</label>
-          <input id="loon-office-ssids" type="password" autocomplete="off" spellcheck="false" placeholder="可选，例如 Company-5G, Company-2.4G">
-          <label class="show-row"><input id="show-loon-office-ssids" type="checkbox">显示 Wi-Fi 名称</label>
-        </div>
-
-        <div class="actions">
-          <button id="generate-loon" class="primary">生成 Loon 配置</button>
-          <button id="copy-loon" class="secondary">复制 Loon</button>
-          <button id="download-loon" class="secondary">下载 Loon 配置</button>
-        </div>
-
-        <div class="subscription-box">
-          <div class="card-head">
-            <h3>Loon 导入</h3>
-            <span class="tag tag-optional">可选 · 也可直接下载本地配置</span>
-          </div>
-          <div class="actions">
-            <button id="import-loon" class="primary" disabled>一键导入 Loon 配置</button>
-          </div>
-          <p class="hint">修改来源或地区后，需要重新生成配置，避免导入旧选择。</p>
-        </div>
-
-        <div class="subcard">
-          <div class="card-head">
-            <h3>自建节点聚合订阅</h3>
-            <span class="tag tag-optional">可选 · 多台自建合并成 1 条</span>
-          </div>
-          <p class="hint">有多台自建 VPS（如搬瓦工 + DMIT）时，粘贴各台 3x-ui 通用订阅链接即可生成 1 条聚合订阅；在 Loon App 内添加节点资源并把名称严格设为 <strong>自建</strong>，即可同时包含全部自建节点。链接不会写入 GitHub 或浏览器本地存储。</p>
-          <div class="multi-url-stack">
-            <div id="loon-self-url-list" class="multi-url-list">
-              <div class="multi-url-row">
-                <input id="loon-self-url" class="loon-self-url-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴自建 3x-ui 通用订阅链接">
+          <div class="subcard">
+            <div class="card-head">
+              <h3>🚀 主力节点（日用）</h3>
+              <div class="card-head-badges">
+                <span id="mode-badge-loon-daily" class="mode-badge">当前：手动选择</span>
+                <span class="tag tag-required">必选</span>
               </div>
             </div>
+            <div class="group-title">来源 · 至少选 1 项</div>
+            <div class="option-grid source-grid">
+              <label class="check-item"><input class="loon-daily-source" data-source="airport" type="checkbox">机场</label>
+              <label class="check-item"><input class="loon-daily-source" data-source="self" type="checkbox">自建</label>
+              <label class="check-item"><input class="loon-daily-source" data-source="backup" type="checkbox">备用</label>
+            </div>
+            <div class="group-title">节点选择方式 · 不勾选默认手动选择</div>
+            <div class="mode-row">
+              <label class="show-row"><input id="loon-auto-daily" type="checkbox">自动测速最快（url-test）</label>
+              <label class="show-row"><input id="loon-fallback-daily" type="checkbox">故障自动切换（fallback）</label>
+            </div>
+            <div class="group-title">地区 · 可选（不勾选 = 包含全部地区）</div>
             <div class="inline-actions">
-              <button id="add-loon-self-url" type="button" class="secondary mini">+ 添加一条自建订阅</button>
+              <button id="loon-select-all-regions" type="button" class="secondary mini">常用 5 区</button>
+              <button id="loon-clear-regions" type="button" class="secondary mini">清空（全部地区）</button>
+            </div>
+            <div id="loon-region-options"></div>
+          </div>
+
+          <div id="loon-backup-strategy-card" class="subcard hidden">
+            <div class="card-head">
+              <h3>🛟 备用节点</h3>
+              <div class="card-head-badges">
+                <span id="mode-badge-loon-backup" class="mode-badge">当前：手动选择</span>
+                <span class="tag tag-optional">启用备用时生效</span>
+              </div>
+            </div>
+            <div class="group-title">节点选择方式 · 不勾选默认手动选择</div>
+            <div class="mode-row">
+              <label class="show-row"><input id="loon-auto-backup" type="checkbox">自动测速最快（url-test）</label>
+              <label class="show-row"><input id="loon-fallback-backup" type="checkbox">故障自动切换（fallback）</label>
             </div>
           </div>
-          <label class="show-row"><input id="show-loon-self-urls" type="checkbox">显示自建订阅链接</label>
-          <div class="actions">
-            <button id="create-loon-self-sub" type="button" class="primary">生成自建聚合订阅</button>
-            <button id="copy-loon-self-sub" type="button" class="secondary" disabled>复制聚合链接</button>
+
+          <div class="subcard">
+            <div class="card-head">
+              <h3>🤖 AI</h3>
+              <div class="card-head-badges">
+                <span id="mode-badge-loon-ai" class="mode-badge">当前：手动选择</span>
+                <span class="tag tag-required">必选</span>
+              </div>
+            </div>
+            <div class="group-title">地区</div>
+            <div class="fixed"><span class="region-flag" data-code="US" data-emoji="🇺🇸">🇺🇸</span><span>美国 · 固定</span></div>
+            <div class="group-title">来源 · 至少选 1 项</div>
+            <div class="option-grid source-grid">
+              <label class="check-item"><input class="loon-ai-source" data-source="airport" type="checkbox">机场</label>
+              <label class="check-item"><input class="loon-ai-source" data-source="self" type="checkbox">自建</label>
+              <label class="check-item"><input class="loon-ai-source" data-source="backup" type="checkbox">备用</label>
+            </div>
+            <div class="group-title">静态 IP 节点分流 · 可选</div>
+            <label class="show-row"><input id="loon-ai-isp-only" type="checkbox">日用 / Emby 排除静态 IP 节点，AI 仅使用静态 IP 节点</label>
+            <div class="group-title">节点选择方式 · 不勾选默认手动选择</div>
+            <div class="mode-row">
+              <label class="show-row"><input id="loon-auto-ai" type="checkbox">自动测速最快（url-test）</label>
+              <label class="show-row"><input id="loon-fallback-ai" type="checkbox">故障自动切换（fallback）</label>
+            </div>
           </div>
-          <label for="loon-self-sub-url">自建聚合订阅链接</label>
-          <input id="loon-self-sub-url" type="text" readonly placeholder="生成后会显示在这里（在 Loon 中命名为「自建」）">
+        </div>
+
+        <div class="step-section">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">3</span>可选高级设置</div>
+            <span class="tag tag-optional">按需展开</span>
+          </div>
+
+          <details class="drawer">
+            <summary>
+              <span class="summary-left"><span class="summary-arrow">▶</span>📺 Emby / Plex 私有媒体分流 <span id="mode-badge-loon-emby" class="mode-badge">当前：手动选择</span></span>
+              <span class="tag tag-optional">可选 · 不填则跳过</span>
+            </summary>
+            <div class="drawer-body">
+              <p class="hint">不填私有 Emby / Plex 线路时不生成独立 Emby 分组。填写后不会保存到浏览器本地存储，生成 Loon 私有配置链接时才会保存到 KV。</p>
+              <label for="loon-emby-target">私有播放线路</label>
+              <input id="loon-emby-target" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 Emby 播放地址，例如 https://example.com:443">
+              <label class="show-row"><input id="show-loon-emby-target" type="checkbox">显示线路</label>
+              <div class="group-title">Plex 固定源站 · 可选</div>
+              <label for="loon-plex-domain">Plex 域名</label>
+              <input id="loon-plex-domain" type="text" autocomplete="off" spellcheck="false" placeholder="例如 plex.example.com">
+              <label for="loon-plex-origin-ip">Plex 源 IP</label>
+              <input id="loon-plex-origin-ip" type="password" autocomplete="off" spellcheck="false" placeholder="例如 1.2.3.4">
+              <label class="show-row"><input id="show-loon-plex-origin-ip" type="checkbox">显示源 IP</label>
+              <div class="group-title">来源 · 启用 Emby 时必选</div>
+              <div class="option-grid source-grid">
+                <label class="check-item"><input class="loon-emby-source" data-source="airport" type="checkbox">机场</label>
+                <label class="check-item"><input class="loon-emby-source" data-source="self" type="checkbox">自建</label>
+                <label class="check-item"><input class="loon-emby-source" data-source="backup" type="checkbox">备用</label>
+              </div>
+              <div class="group-title">节点选择方式 · 不勾选默认手动选择</div>
+              <div class="mode-row">
+                <label class="show-row"><input id="loon-auto-emby" type="checkbox">自动测速最快（url-test）</label>
+                <label class="show-row"><input id="loon-fallback-emby" type="checkbox">故障自动切换（fallback）</label>
+              </div>
+              <div class="group-title">地区与屏蔽过滤 · 可选（不勾选地区 = 全部地区）</div>
+              <label class="show-row" style="color:var(--text)"><input id="loon-emby-exclude-jp" type="checkbox">排除日本节点（屏蔽日本 IP 的 Emby 服必选）</label>
+              <div class="inline-actions" style="margin-top:8px;">
+                <button id="loon-emby-non-jp-regions" type="button" class="secondary mini">常用非日区 (港台新美)</button>
+                <button id="loon-emby-clear-regions" type="button" class="secondary mini">清空（全部地区）</button>
+              </div>
+              <div id="loon-emby-region-options"></div>
+            </div>
+          </details>
+
+          <details class="drawer">
+            <summary>
+              <span class="summary-left"><span class="summary-arrow">▶</span>🏢 办公分流 · 公司 Wi-Fi (SSID)</span>
+              <span class="tag tag-optional">留空保持手动</span>
+            </summary>
+            <div class="drawer-body">
+              <p class="hint">填写公司 Wi-Fi 名称（SSID）后，Loon 的「办公分流」自动切换为 <code>ssid</code> 策略组：连上公司 Wi-Fi 自动走代理，蜂窝流量与其他 Wi-Fi 自动直连。多个用英文逗号或换行分隔，不会保存至本地存储。</p>
+              <label for="loon-office-ssids">公司 Wi-Fi 名称（SSID）</label>
+              <input id="loon-office-ssids" type="password" autocomplete="off" spellcheck="false" placeholder="可选，例如 Company-5G, Company-2.4G">
+              <label class="show-row"><input id="show-loon-office-ssids" type="checkbox">显示 Wi-Fi 名称</label>
+            </div>
+          </details>
+        </div>
+
+        <div class="step-section">
+          <div class="step-head">
+            <div class="step-title"><span class="step-num">4</span>生成与导入</div>
+          </div>
+          <div class="actions">
+            <button id="generate-loon" class="primary">生成 Loon 配置</button>
+            <button id="import-loon" class="primary" disabled>一键导入 Loon</button>
+            <button id="copy-loon" class="secondary">复制 Loon</button>
+            <button id="download-loon" class="secondary">下载 .lcf</button>
+          </div>
+          <p class="hint">修改来源或地区后，请先重新点击“生成 Loon 配置”再导入。</p>
         </div>
       </div>
 
       <div class="status-wrap">
-        <div class="preview-title">Config Preview</div>
         <div id="status" class="status">准备就绪</div>
       </div>
-      <textarea id="output" readonly placeholder="生成后的配置会显示在这里"></textarea>
+      <details id="preview-drawer" class="drawer">
+        <summary>
+          <span class="summary-left"><span class="summary-arrow">▶</span>配置预览 (Config Preview)</span>
+          <span class="tag tag-optional">生成后自动展开</span>
+        </summary>
+        <div class="drawer-body" style="padding-top:12px;">
+          <textarea id="output" readonly placeholder="生成后的配置会显示在这里"></textarea>
+        </div>
+      </details>
+
       <div class="privacy-note">
         <span>🔒</span>
-        <span>本地“生成配置”不会上传真实订阅 URL；只有主动点击“生成订阅链接”时才会提交到你的 Cloudflare Worker。</span>
+        <span>本地“生成配置”不会上传真实订阅 URL；只有主动点击“生成订阅链接”或“一键导入 Loon”时才会提交到你的 Cloudflare Worker。</span>
       </div>
     </section>
   </main>

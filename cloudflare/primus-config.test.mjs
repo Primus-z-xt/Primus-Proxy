@@ -29,7 +29,7 @@ try {
   records.set('mihomo:modern', JSON.stringify(modern));
   const response = await get('/mihomo/modern');
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('X-Primus-Worker-Revision'), '2026-12-isp-split');
+  assert.equal(response.headers.get('X-Primus-Worker-Revision'), '2026-12-builder-v2-http-probe');
   const yaml = await response.text();
   for (const value of ['format=clash', '机场:', '自建:', '备用:', '🌐 全球代理策略', '📺 Emby', 'DOMAIN,plex.example.com,📺 Emby', '"plex.example.com": "192.0.2.10"']) assert.ok(yaml.includes(value), value);
   for (const dnsSetting of ['respect-rules: true', 'direct-nameserver:', 'nameserver-policy:', 'https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'proxy-server-nameserver:']) assert.ok(yaml.includes(dnsSetting), dnsSetting);
@@ -76,15 +76,15 @@ try {
   records.set('loon:existing', JSON.stringify(loon));
   const loonResponse = await get('/loon/existing/Primus-Loon.lcf');
   assert.equal(loonResponse.status, 200);
-  assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-isp-split');
+  assert.equal(loonResponse.headers.get('X-Primus-Worker-Revision'), '2026-12-builder-v2-http-probe');
   const lcf = await loonResponse.text();
-  // Loon 逐字快照：2026-12-15 已核对 v38 全量 MetaCubeX 规则集 + 独立 Telegram 分组输出。
+  // Loon 逐字快照：2026-12-17 已核对 v39 http:// probe + 统一 Emby filter 输出。
   // 仅规范化模板的两处说明性注释，确保其余 Loon 输出仍与已审阅快照逐字一致。
   const normalizedLcf = lcf
     .replace('# Primus Loon 动态配置模板', '# Primus Loon 动态手动版')
     .replace('# 节点组默认手动选择；可在生成器中按组启用 url-test 或 fallback', '# 全部使用手动选择，不使用 url-test / fallback');
   assert.equal((await import('node:crypto')).createHash('sha256').update(normalizedLcf).digest('hex'),
-    '16b5a7459c3caaf043e572e79dae7fec2404dbf5ddbfb936064a3a9409ed6c17', 'Loon output must match the reviewed v38 metacubex-telegram snapshot');
+    'bffb2bb73cc9a91f3b18b49d566a9d6bcd4d9d2294ad6ecb9a16bc146382c02a', 'Loon output must match the reviewed v39 http-probe snapshot');
   for (const value of [
     '自建 · 美国', '机场 · 美国', 'use-in-proxy=true', 'DOMAIN,plex.example.com,Emby', 'resource-parser =', 'Prevent_DNS_Leaks',
     'dns-server = 223.5.5.5, 119.29.29.29', 'doh-server = https://dns.alidns.com/dns-query, https://doh.pub/dns-query', 'hijack-dns = *:53',

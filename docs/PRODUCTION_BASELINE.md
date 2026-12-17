@@ -38,9 +38,8 @@ Loon 的配置与资源共同决定最终行为；配置文件不包含节点 UR
 
 ## Emby / Plex
 
-- Emby 有独立来源与地区选择，不复用日用地区；默认手动切换，可按需开启自动择优或故障切换。
-- Mihomo 的 Emby 直接列节点，没有来源子组；备用同时满足所选地区和大流量筛选。
-- Loon 的 Emby 按启用来源动态建立机场/自建地区过滤器及 `备用 · Emby大流量`；当用户未填写私有 Emby 线路时不生成独立 Emby 组。
+- Emby 有独立来源、可选地区与可选「排除日本节点 (`exclude_jp`)」过滤，默认手动切换，可按需开启自动择优或故障切换；地区留空时匹配全部地区。
+- Mihomo 与 Loon 的 Emby 均对 `airport` / `self` / `backup` 统一过滤（已移除早期的备用大流量正则，备用仍保留 `🛟 ` 前缀标识）；当用户未填写私有 Emby / Plex 线路时不生成独立 Emby 组。
 - 可选 Plex 域名与固定源 IP 复用 Emby 策略，不另建策略组。Mihomo 注入 `hosts`，Loon 注入带 `use-in-proxy=true` 的 `[Host]`。
 - 私有线路仅生成 DOMAIN-SUFFIX / IP-CIDR / IP-CIDR6 等对应规则；具体渲染以 Builder 与 Worker 的实现为准。
 

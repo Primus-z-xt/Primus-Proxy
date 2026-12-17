@@ -3,7 +3,7 @@
 // Mihomo remains backward compatible with legacy KV records created by v1/v2.
 // Deployment marker: verify this header on private config responses after upload.
 // Upstream credentials remain in KV; S-UI Mihomo URLs must request format=clash.
-const WORKER_REVISION = "2026-12-isp-split";
+const WORKER_REVISION = "2026-12-builder-v2-http-probe";
 
 const MIHOMO_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/mihomo/template.yaml";
 const LOON_TEMPLATE_URL = "https://raw.githubusercontent.com/Primus-z-xt/Primus-Proxy/main/loon/template.lcf";
@@ -16,7 +16,6 @@ const SOURCE_META = {
   backup: { label: "备用", path: "backup" }
 };
 const BACKUP_EXCLUDE = "(?i)(Expire|Traffic|Sync|流量|到期|过期|剩余|已用|总量|重置|订阅信息|官网|客服|套餐)";
-const BACKUP_LARGE_TRAFFIC_REGEX = "(?i)(HOT|mm-or-tj|su-alg-vlr|su-or-vlr|su-or-(vc|vl|tj)|pp-or-(vlr|v[cl]|tj)|bb-zen-v[cl]|su-rn2?-v[cl]|su-rn2-tj|mm-rn-vc|ZEN-GOLD)";
 const REGIONS = {
   HK: { label: "香港", regex: "(?i)(🇭🇰|香港|Hong[ _-]?Kong|(^|[^A-Za-z])(HKG|HK)([^A-Za-z]|$))" },
   TW: { label: "台湾", regex: "(?i)(🇹🇼|台湾|台灣|Taiwan|Taipei|台北|(^|[^A-Za-z])(TWN|TW|TPE)([^A-Za-z]|$))" },
@@ -167,12 +166,12 @@ function normalizeEmby(value, enabledSources) {
     if (!targets.includes(target)) targets.push(target);
   }
   const sources = uniqueAllowed(value?.sources, SOURCE_ORDER).filter(key => enabledSources.includes(key));
-  const regions = Array.isArray(value?.regions) ? uniqueAllowed(value.regions, Object.keys(REGIONS)) : Object.keys(REGIONS);
+  const regions = Array.isArray(value?.regions) ? uniqueAllowed(value.regions, Object.keys(REGIONS)) : [];
+  const excludeJp = value?.exclude_jp === true;
   const plex = normalizePlex(value?.plex);
   const enabled = targets.length > 0 || plex.enabled;
   if (enabled && !sources.length) throw new Error("Emby 至少选择一个已启用来源");
-  if (enabled && !regions.length) throw new Error("Emby 至少选择一个地区");
-  return { enabled, targets, sources, regions, plex };
+  return { enabled, targets, sources, regions, ...(excludeJp ? { exclude_jp: true } : {}), plex };
 }
 
 function isIPv4(value) {
@@ -330,7 +329,7 @@ function normalizeNewPayload(body) {
       sources[key] = { enabled: false, url: String(incoming.url || "").trim() };
       continue;
     }
-    const urls = parseSourceUrls(incoming, SOURCE_META[key].label, { allowMultiple: key === "self" });
+    const urls = parseSourceUrls(incoming, SOURCE_META[key].label, { allowMultiple: true });
     sources[key] = {
       enabled: true,
       url: urls[0],
@@ -354,7 +353,6 @@ function normalizeNewPayload(body) {
   for (const key of Object.keys(fallback)) if (fallback[key]) autoSelect[key] = false;
 
   if (!dailySources.length) throw new Error("日用节点至少选择一个已启用来源");
-  if (!dailyRegions.length) throw new Error("日用节点至少选择一个地区");
   if (!aiSources.length) throw new Error("AI 至少选择一个已启用来源");
 
   const emby = normalizeEmby(body?.emby, enabledKeys);
@@ -569,15 +567,6 @@ function regexBody(pattern) {
   return String(pattern || "").replace(/^\(\?i\)\(/, "").replace(/\)$/, "");
 }
 
-function backupLargeTrafficRegionRegex(codes) {
-  const largeBody = regexBody(BACKUP_LARGE_TRAFFIC_REGEX);
-  const parts = codes
-    .map(code => REGIONS[code]?.regex || "")
-    .filter(Boolean)
-    .map(pattern => `(?:${regexBody(pattern)}).*(?:${largeBody})`);
-  return `(?i)(${parts.join("|")})`;
-}
-
 const ISP_NODE_REGEX = "(?i)(?:ISP|静态|家宽|住宅)";
 
 function ispRegionRegex(regionRegex) {
@@ -590,10 +579,13 @@ function excludeIspRegionRegex(regionRegex) {
   return `(?i)^(?=.*(?:${body}))(?!.*(?:ISP|静态|家宽|住宅))`;
 }
 
-function mihomoEmbyRegex(codes) {
-  const regions = regexBody(combinedRegionRegex(codes));
-  const large = regexBody(BACKUP_LARGE_TRAFFIC_REGEX);
-  return `(?i)^(?=.*(?:${regions}))(?:(?!🛟 ).*|🛟 (?=.*(?:${large})).*)`;
+function buildMihomoExcludeFilter({ excludeIsp = false, excludeJp = false } = {}) {
+  const parts = [];
+  if (excludeIsp) parts.push("ISP|静态|家宽|住宅");
+  if (excludeJp) parts.push(regexBody(REGIONS.JP.regex));
+  if (!parts.length) return "";
+  if (parts.length === 1) return excludeIsp ? ISP_NODE_REGEX : REGIONS.JP.regex;
+  return `(?i)(?:${parts.join("|")})`;
 }
 
 const AUTO_TEST_URL = "https://www.gstatic.com/generate_204";
@@ -616,7 +608,7 @@ function buildGroups(config) {
   const aiProviders = selfFirst(config.ai_sources).flatMap(key => sourceProviderNames(config, key));
   const hasBackup = Boolean(config.sources.backup?.enabled);
   const aiIspOnly = config.ai_isp_only === true;
-  const dailyFilter = combinedRegionRegex(config.daily_regions);
+  const dailyFilter = config.daily_regions.length ? combinedRegionRegex(config.daily_regions) : "";
   const aiFilter = aiIspOnly ? ispRegionRegex(REGIONS.US.regex) : REGIONS.US.regex;
 
   const lines = [
@@ -634,7 +626,7 @@ function buildGroups(config) {
     `    use:`
   );
   for (const name of dailyProviders) lines.push(`      - "${name}"`);
-  lines.push(`    filter: '${dailyFilter}'`);
+  if (dailyFilter) lines.push(`    filter: '${dailyFilter}'`);
   if (aiIspOnly) lines.push(`    exclude-filter: '${ISP_NODE_REGEX}'`);
 
   if (hasBackup) {
@@ -642,9 +634,9 @@ function buildGroups(config) {
       ``,
       `  - name: "🛟 备用节点"`,
       ...groupTypeLines(config.auto_select?.backup, config.fallback?.backup),
-      `    use:`,
-      `      - "备用"`
+      `    use:`
     );
+    for (const name of sourceProviderNames(config, "backup")) lines.push(`      - "${name}"`);
   }
 
   lines.push(
@@ -664,8 +656,9 @@ function buildGroups(config) {
       `    use:`
     );
     for (const name of selfFirst(config.emby.sources).flatMap(key => sourceProviderNames(config, key))) lines.push(`      - "${name}"`);
-    lines.push(`    filter: '${mihomoEmbyRegex(config.emby.regions)}'`);
-    if (aiIspOnly) lines.push(`    exclude-filter: '${ISP_NODE_REGEX}'`);
+    if (config.emby.regions?.length) lines.push(`    filter: '${combinedRegionRegex(config.emby.regions)}'`);
+    const embyExclude = buildMihomoExcludeFilter({ excludeIsp: aiIspOnly, excludeJp: config.emby.exclude_jp === true });
+    if (embyExclude) lines.push(`    exclude-filter: '${embyExclude}'`);
   }
 
   lines.push(
@@ -772,7 +765,6 @@ function normalizeLoonPayload(body) {
   for (const key of Object.keys(fallback)) if (fallback[key]) autoSelect[key] = false;
 
   if (!dailySources.length) throw new Error("Loon 日用节点至少选择一个已启用来源");
-  if (!dailyRegions.length) throw new Error("Loon 日用节点至少选择一个地区");
   if (!aiSources.length) throw new Error("Loon AI 至少选择一个已启用来源");
 
   const emby = normalizeEmby(body?.emby, enabledSources);
@@ -793,6 +785,22 @@ function normalizeLoonPayload(body) {
   };
 }
 
+function buildLoonEmbyPattern(emby, aiIspOnly) {
+  const hasRegions = Array.isArray(emby?.regions) && emby.regions.length > 0;
+  const excludeParts = [];
+  if (aiIspOnly) excludeParts.push("ISP|静态|家宽|住宅");
+  if (emby?.exclude_jp === true) excludeParts.push(regexBody(REGIONS.JP.regex));
+  if (!hasRegions && !excludeParts.length) return ".*";
+  if (hasRegions && !excludeParts.length) return combinedRegionRegex(emby.regions);
+  if (!hasRegions) return `(?i)^(?!.*(?:${excludeParts.join("|")})).*`;
+  return `(?i)^(?=.*(?:${regexBody(combinedRegionRegex(emby.regions))}))(?!.*(?:${excludeParts.join("|")}))`;
+}
+
+function loonDailyAllFilterName(sourceKey, aiIspOnly) {
+  if (sourceKey === "backup" && aiIspOnly) return "备用 · 日用";
+  return `${SOURCE_META[sourceKey].label} · 全部`;
+}
+
 function buildLoonFilters(config) {
   const aiIspOnly = config.ai_isp_only === true;
   const needed = new Map();
@@ -807,6 +815,7 @@ function buildLoonFilters(config) {
       needed.set(`${sourceKey}:US`, [sourceKey, "US"]);
     }
   }
+  const dailyAllSources = new Set(config.daily_regions.length ? [] : config.daily_sources);
   const embyAllSources = new Set(config.emby?.enabled ? config.emby.sources : []);
   const aiSourceSet = new Set(config.ai_sources);
 
@@ -816,14 +825,13 @@ function buildLoonFilters(config) {
 
     if (sourceKey === "backup") {
       lines.push(`备用 · 全部 = NameRegex,备用, FilterKey = ".*"`);
-      if (embyAllSources.has("backup")) {
-        lines.push(`备用 · Emby大流量 = NameRegex,备用, FilterKey = "${backupLargeTrafficRegionRegex(config.emby.regions)}"`);
-      }
-    } else if (embyAllSources.has(sourceKey)) {
-      const embyPattern = aiIspOnly
-        ? excludeIspRegionRegex(combinedRegionRegex(config.emby.regions))
-        : combinedRegionRegex(config.emby.regions);
-      lines.push(`${SOURCE_META[sourceKey].label} · 全部 = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${embyPattern}"`);
+    }
+    if (dailyAllSources.has(sourceKey) && (sourceKey !== "backup" || aiIspOnly)) {
+      const dailyAllPattern = aiIspOnly ? "(?i)^(?!.*(?:ISP|静态|家宽|住宅)).*" : ".*";
+      lines.push(`${loonDailyAllFilterName(sourceKey, aiIspOnly)} = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${dailyAllPattern}"`);
+    }
+    if (embyAllSources.has(sourceKey)) {
+      lines.push(`${SOURCE_META[sourceKey].label} · Emby = NameRegex,${SOURCE_META[sourceKey].label}, FilterKey = "${buildLoonEmbyPattern(config.emby, aiIspOnly)}"`);
     }
 
     for (const regionCode of Object.keys(REGIONS)) {
@@ -841,7 +849,7 @@ function buildLoonFilters(config) {
   return lines.join("\n");
 }
 
-const LOON_AUTO_SUFFIX = ",url = https://www.gstatic.com/generate_204,interval = 60";
+const LOON_AUTO_SUFFIX = ",url = http://www.gstatic.com/generate_204,interval = 60";
 
 function loonGroup(auto, members, fallback = false) {
   const type = fallback ? "fallback" : auto ? "url-test" : "select";
@@ -858,14 +866,18 @@ function buildLoonOfficeGroup(ssids) {
 }
 
 function buildLoonGroups(config) {
+  const aiIspOnly = config.ai_isp_only === true;
   const dailyFilters = [];
   for (const sourceKey of selfFirst(config.daily_sources)) {
-    for (const regionCode of config.daily_regions) {
-      dailyFilters.push(providerName(sourceKey, regionCode));
+    if (config.daily_regions.length) {
+      for (const regionCode of config.daily_regions) {
+        dailyFilters.push(providerName(sourceKey, regionCode));
+      }
+    } else {
+      dailyFilters.push(loonDailyAllFilterName(sourceKey, aiIspOnly));
     }
   }
 
-  const aiIspOnly = config.ai_isp_only === true;
   const aiFilters = selfFirst(config.ai_sources).map(sourceKey => `${providerName(sourceKey, "US")}${aiIspOnly ? " ISP" : ""}`);
   const hasBackup = config.enabled_sources.includes("backup");
 
@@ -886,7 +898,7 @@ function buildLoonGroups(config) {
   );
 
   if (config.emby?.enabled) {
-    const embyFilters = selfFirst(config.emby.sources).map(sourceKey => sourceKey === "backup" ? "备用 · Emby大流量" : `${SOURCE_META[sourceKey].label} · 全部`);
+    const embyFilters = selfFirst(config.emby.sources).map(sourceKey => `${SOURCE_META[sourceKey].label} · Emby`);
     lines.push(`Emby = ${loonGroup(config.auto_select?.emby, embyFilters.join(","), config.fallback?.emby)},img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Media.png`);
   }
 

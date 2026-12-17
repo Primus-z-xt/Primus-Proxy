@@ -140,7 +140,7 @@ const loonAuto = await renderLoon({ ...loonBase, auto_select: { daily: true, bac
 for (const name of ['主力节点', '备用节点', 'AI', 'Emby']) {
   const line = loonGroupLine(loonAuto, name);
   assert.ok(line.includes(' = url-test,'), name + ' should be url-test');
-  assert.ok(line.includes('url = https://www.gstatic.com/generate_204'), name + ' needs url param');
+  assert.ok(line.includes('url = http://www.gstatic.com/generate_204'), name + ' needs http url param for Loon editor compatibility');
   assert.ok(line.includes('interval = 60'), name + ' needs interval');
   assert.ok(line.includes('img-url = '), name + ' keeps icon');
 }
@@ -187,7 +187,8 @@ const subBadLen = await worker.fetch(new Request('https://example.com/s/short'),
 assert.equal(subBadLen.status, 404);
 
 
-// ---------------- 备用大流量正则 ----------------
+// ---------------- 移除大流量过滤 + 可选地区 + Emby 排除日本 ----------------
+assert.ok(!code.includes('BACKUP_LARGE_TRAFFIC_REGEX') && !code.includes('Emby大流量'), 'large-traffic filter must be removed');
 const embyCfg = {
   version: 3,
   sources: {
@@ -195,31 +196,42 @@ const embyCfg = {
     self: { enabled: true, url: 'https://e.com/b?format=clash' },
     backup: { enabled: true, url: 'https://e.com/c?format=clash' },
   },
-  daily_sources: ['self'], daily_regions: ['US'], ai_sources: ['self'],
-  emby: { enabled: true, targets: ['media.example.com'], sources: ['backup'], regions: ['US'] },
+  daily_sources: ['self'], daily_regions: [], ai_sources: ['self'], ai_isp_only: true,
+  emby: { enabled: true, targets: ['media.example.com'], sources: ['backup', 'self'], regions: [], exclude_jp: true },
 };
 records.set('mihomo:emby', JSON.stringify(embyCfg));
 const embyYaml = await (await worker.fetch(new Request('https://example.com/mihomo/emby'), env)).text();
+const dailyStart = embyYaml.indexOf('  - name: "🚀 日用节点"');
+const dailyEnd = embyYaml.indexOf('\n  - name: "', dailyStart + 1);
+const dailyBlock = embyYaml.slice(dailyStart, dailyEnd < 0 ? undefined : dailyEnd);
+assert.doesNotMatch(dailyBlock, /^    filter:/m, 'empty daily_regions includes all regions');
 const embyStart = embyYaml.indexOf('  - name: "📺 Emby"');
 const embyEnd = embyYaml.indexOf('\n  - name: "', embyStart + 1);
 const embyBlock = embyYaml.slice(embyStart, embyEnd < 0 ? undefined : embyEnd);
-const filterLine = (embyBlock.match(/^    filter: '(.+)'$/m) || [])[1];
-assert.ok(filterLine, 'Emby group should carry a filter');
+assert.doesNotMatch(embyBlock, /^    filter:/m, 'empty emby.regions includes all regions');
+const excludeLine = (embyBlock.match(/^    exclude-filter: '(.+)'$/m) || [])[1];
+assert.ok(excludeLine, 'Emby group should carry exclude-filter for ISP + JP');
+const excludeRe = new RegExp(excludeLine.replace('(?i)', ''), 'i');
+assert.ok(excludeRe.test('🇯🇵 JP | Tokyo-01'), 'exclude_jp skips Japan');
+assert.ok(excludeRe.test('🇺🇸 US | DMIT-Pro-Reality-ISP'), 'ai_isp_only skips ISP');
+assert.ok(!excludeRe.test('🇺🇸 US | DMIT-Pro-Reality'), 'non-JP non-ISP allowed');
+assert.ok(!excludeRe.test('🛟 🇸🇬 SG su-aws-vc'), 'backup Emby nodes are no longer filtered by large-traffic regex');
 
-// mihomo 用 RE2 的 (?i) 前缀，JS 里换成 i flag
-const embyRe = new RegExp(filterLine.replace('(?i)', ''), 'i');
-const shouldMatch = [
-  '🛟 🇺🇸 US bb-zen-vl',
-  '🛟 🇺🇸 US-ZEN-GOLD-1 [下载]',
-  '🛟 🇺🇸 US pp-or-tj',
-  '🛟 🇺🇸 US su-rn2-vc',
-];
-const shouldSkip = [
-  '🛟 🇺🇸 US su-aws-vc',
-  '🛟 🇺🇸 US mm-or-vc',
-];
-for (const n of shouldMatch) assert.ok(embyRe.test(n), 'should match: ' + n);
-for (const n of shouldSkip) assert.ok(!embyRe.test(n), 'should skip: ' + n);
+const loonOptionalCfg = {
+  enabled_sources: ['self', 'backup'],
+  daily_sources: ['self'],
+  daily_regions: [],
+  ai_sources: ['self'],
+  ai_isp_only: true,
+  emby: { enabled: true, targets: ['media.example.com'], sources: ['backup', 'self'], regions: [], exclude_jp: true },
+};
+const loonOptionalOut = await renderLoon(loonOptionalCfg, 'optional-regions-exclude-jp');
+assert.ok(loonOptionalOut.includes('主力节点 = select,自建 · 全部,'), 'Loon empty daily_regions emits 自建 · 全部');
+assert.ok(loonOptionalOut.includes('Emby = select,自建 · Emby,备用 · Emby,'), 'Loon Emby uses uniform · Emby filters');
+const loonEmbyPattern = loonOptionalOut.match(/自建 · Emby = NameRegex,自建, FilterKey = "([^"]+)"/)?.[1];
+assert.ok(loonEmbyPattern, 'Loon Emby filter must exist');
+const loonEmbyRe = new RegExp(loonEmbyPattern.replace(/^\(\?i\)/, ''), 'i');
+assert.ok(!loonEmbyRe.test('🇯🇵 JP | Tokyo-01') && !loonEmbyRe.test('🇺🇸 US | Node-ISP') && loonEmbyRe.test('🇸🇬 SG | Node-01'));
 
 // ---------------- Builder 空白默认；静态快照为独立手动预设 ----------------
 const builderHtml = await readFile(new URL('../builder/index.html', import.meta.url), 'utf8');
@@ -263,7 +275,7 @@ function section(text, name) {
 for (const name of ['Remote Filter', 'Proxy Group']) {
   assert.equal(section(snapshot, name), section(defaultLoon, name), 'static snapshot differs from Worker for ' + name);
 }
-assert.match(snapshot, /^# 版本：v38$/m);
+assert.match(snapshot, /^# 版本：v39$/m);
 assert.doesNotMatch(section(snapshot, 'Remote Filter'), /机场 ·/);
 assert.doesNotMatch(section(snapshot, 'Proxy Group'), /Emby =/);
 for (const kw of ['DOMAIN-KEYWORD,ufvvlvbs,全球代理策略', 'DOMAIN-KEYWORD,023168,全球代理策略']) {

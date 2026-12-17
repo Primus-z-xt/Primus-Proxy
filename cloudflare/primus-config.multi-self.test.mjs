@@ -66,14 +66,13 @@ try {
     const SOURCE_META = { airport: { label: "机场", path: "airport" }, self: { label: "自建", path: "self" }, backup: { label: "备用", path: "backup" } };
     const BACKUP_EXCLUDE = "(?i)(Expire)";
     const BACKUP_LARGE_TRAFFIC_REGEX = "(?i)(HOT)";
-    const REGIONS = { US: { label: "美国", regex: "(?i)(US)" } };
+    const REGIONS = { US: { label: "美国", regex: "(?i)(US)" }, JP: { label: "日本", regex: "(?i)(JP)" } };
     const AUTO_TEST_URL = "https://www.gstatic.com/generate_204";
     function yamlEscape(v) { return String(v).replace(/\\\\/g, "\\\\\\\\").replace(/"/g, '\\\\"'); }
     function providerCachePath(k, r, u) { return './proxy_provider/' + k + '-' + encodeURIComponent(u).slice(0, 12) + '.yaml'; }
     const ISP_NODE_REGEX = "(?i)(?:ISP|静态|家宽|住宅)";
     function regexBody(pattern) { const s = String(pattern || ""); return s.startsWith("(?i)(") && s.endsWith(")") ? s.slice(5, -1) : s; }
     function combinedRegionRegex() { return "(?i)(US)"; }
-    function mihomoEmbyRegex() { return "(?i)(US)"; }
     function selfFirst(keys) { return [...keys].sort((a, b) => (a === "self" ? -1 : b === "self" ? 1 : 0)); }
     function groupTypeLines() { return ["    type: select"]; }
     function realityProviderOverrideLines(prefix = "") { return ["    override:", ...(prefix ? ['      additional-prefix: "' + prefix + '"'] : [])]; }
@@ -81,7 +80,7 @@ try {
   const buildLocal = vm.runInNewContext(
     sharedConsts +
     extractHelper(app, 'getSourceUrls', 'appendMultiUrlRow') +
-    extractHelper(app, 'ispRegionRegex', 'mihomoEmbyRegex') +
+    app.slice(app.indexOf('function ispRegionRegex('), app.indexOf('const AUTO_TEST_URL')) +
     extractHelper(app, 'buildProviders', 'selfFirst') +
     extractHelper(app, 'buildGroups', 'renderMihomo') +
     '\n({ buildProviders, buildGroups })'
@@ -89,7 +88,7 @@ try {
   const buildRemote = vm.runInNewContext(
     sharedConsts +
     extractHelper(code, 'getSourceUrls', 'normalizeNewPayload') +
-    extractHelper(code, 'ispRegionRegex', 'mihomoEmbyRegex') +
+    code.slice(code.indexOf('function ispRegionRegex('), code.indexOf('const AUTO_TEST_URL')) +
     extractHelper(code, 'buildProviders', 'selfFirst') +
     extractHelper(code, 'buildGroups', 'sameArray') +
     '\n({ buildProviders, buildGroups })'
@@ -187,7 +186,7 @@ try {
 
   const selfGet = await worker.fetch(new Request(selfPostData.subscription_url), env);
   assert.equal(selfGet.status, 200);
-  assert.equal(selfGet.headers.get('X-Primus-Worker-Revision'), '2026-12-isp-split');
+  assert.equal(selfGet.headers.get('X-Primus-Worker-Revision'), '2026-12-builder-v2-http-probe');
   assert.equal(selfGet.headers.get('X-Primus-Self-Upstreams'), '2/2');
   const decoded = Buffer.from(await selfGet.text(), 'base64').toString('utf8').split('\n');
   assert.deepEqual(decoded, [...bwhNodes, ...dmitNodes]);
@@ -229,7 +228,9 @@ try {
 
   // 5) Builder HTML/JS invariants: no default checked inputs, and URLs never saved to localStorage
   assert.doesNotMatch(html, /<input[^>]*\bchecked\b[^>]*>/);
-  assert.ok(html.includes('id="add-self-url"') && html.includes('id="create-loon-self-sub"'));
+  assert.ok(html.includes('id="add-airport-url"') && html.includes('id="add-self-url"') && html.includes('id="add-backup-url"') && html.includes('id="create-loon-self-sub"'));
+  assert.ok(html.includes('id="emby-exclude-jp"') && html.includes('id="loon-emby-exclude-jp"'));
+  assert.match(app, /CORE_REGIONS\s*=\s*\["HK",\s*"TW",\s*"SG",\s*"JP",\s*"US"\]/, 'core regions exclude GB');
   assert.ok(html.includes('id="mihomo-core-mode"'));
   const saveFn = app.slice(app.indexOf('  function saveSelections('), app.indexOf('  function restoreSelections('));
   assert.ok(!saveFn.includes('self-url') && !saveFn.includes('.urls'));
@@ -387,7 +388,35 @@ try {
   assert.ok(loonIspRe.test('🇺🇸 US | DMIT-Pro-Reality-ISP') && !loonIspRe.test('🇺🇸 US | DMIT-Pro-Reality'));
   assert.match(ispLoonLcf, /AI = select,自建 · 美国 ISP/);
 
-  console.log('PASS: multi-self Mihomo providers/groups, /api/self aggregation, UTF-8 Base64, partial failure, validation, dual-core compatibility, ai_isp_only split, and UI privacy invariants');
+  // 8) Multi-URL airport & backup + empty regions + exclude_jp parity
+  const multiAllCfg = {
+    version: 3,
+    sources: {
+      airport: { enabled: true, url: 'https://a1.example.com/sub', urls: ['https://a1.example.com/sub', 'https://a2.example.com/sub'] },
+      self: { enabled: true, url: 'https://s1.example.com/sub' },
+      backup: { enabled: true, url: 'https://b1.example.com/sub', urls: ['https://b1.example.com/sub', 'https://b2.example.com/sub'] },
+    },
+    daily_sources: ['self', 'airport'],
+    daily_regions: [],
+    ai_sources: ['self'],
+    emby: { enabled: true, targets: ['media.example.com'], sources: ['self', 'backup'], regions: [], exclude_jp: true },
+  };
+  assert.equal(buildLocal.buildProviders(multiAllCfg), buildRemote.buildProviders(multiAllCfg));
+  assert.equal(buildLocal.buildGroups(multiAllCfg), buildRemote.buildGroups(multiAllCfg));
+
+  const multiAllPost = await worker.fetch(new Request('https://example.com/api/mihomo', {
+    method: 'POST',
+    body: JSON.stringify(multiAllCfg),
+  }), env);
+  assert.equal(multiAllPost.status, 200);
+  const multiAllYaml = await (await worker.fetch(new Request((await multiAllPost.json()).subscription_url), env)).text();
+  assert.match(multiAllYaml, /^  机场-1:\n/m);
+  assert.match(multiAllYaml, /^  机场-2:\n/m);
+  assert.match(multiAllYaml, /^  备用-1:\n/m);
+  assert.match(multiAllYaml, /^  备用-2:\n/m);
+  assert.match(groupBlock(multiAllYaml, '🛟 备用节点'), /use:\n      - "备用-1"\n      - "备用-2"/);
+
+  console.log('PASS: multi-self/airport/backup Mihomo providers/groups, /api/self aggregation, UTF-8 Base64, partial failure, validation, dual-core compatibility, ai_isp_only split, and UI privacy invariants');
 } finally {
   globalThis.fetch = realFetch;
 }
